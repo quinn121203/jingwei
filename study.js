@@ -513,7 +513,7 @@ function home(){
  let day=new Date(),data=de?['读音与问候 · 冠词 · 基本语序','租房与注册 · 从句 · 校园生活','申请与讨论 · 表达个人观点','研究方法 · 图表与社会议题','博士研究 · 论证、质疑与答辩'][idx]:['高频基础与校园生活','抽象表达与长句阅读','学术阅读与写作','制度、治理与国际关系','市场、政策与计量经济','分层、认同与社会变迁','理论、方法与学术写作'][idx];
  let html=tabs()+'<section class="hero" >'+sky(de)+'<div><div class="cap">'+(de?'DEUTSCH':'ENGLISH')+'　/　'+(day.getMonth()+1)+' 月 '+day.getDate()+' 日</div><h1>'+title()+' · '+(count?count+' 词':'已完成')+'</h1><small>到期 '+q.due.length+'　新词 '+(count-q.due.length)+'</small><div style="height:18px"></div>'+B('start',(count?(q.done?'继续学习':'开始学习'):'自由练习')+'　'+icon('arrow',18),'go','read')+'</div></section>';
  html+='<div class="between"><small>今日已学 '+q.done+' 词 · '+(usable?'本机保存':'未能保存')+'</small>'+B('export','备份进度','soft small')+B('merge','合并备份','soft small')+'</div>';
- if(linked)html+=B('cloud','同步双语进度','soft wide');
+ html+='<button type="button" class="soft wide" id="sync-open">账号与同步</button><small id="sync-label" class="center">'+esc(window.syncNotice?.()||'仅本机保存')+'</small>';
  if(!de)html+=doors();
  html+=B('texts','<span>'+icon('book')+'　校园与社科精读</span><span>10 篇 ›</span>','between soft wide');
  html+=B('planner','<b>本轮计划 · 能力错题</b><span>5–20 分 ›</span>','between soft wide');
@@ -779,7 +779,7 @@ function press(k,v){
  if(k==='bulkCommit'){
  if(blocked||!usable)return toast('本机不可写，请先导出备份');
  if(!confirm('将新增 '+(batch.ok.length-batch.skip.size)+' 条并替换上一次回滚快照，继续吗？'))return;
- try{let old=state.custom.length;state=commitBatch(localStorage,state,batch);batch=null;go('library');toast('已新增 '+(state.custom.length-old)+' 条，设置中可恢复导入前快照。')}
+ try{let old=state.custom.length;state=commitBatch(localStorage,state,batch);baseline=JSON.stringify(state);batch=null;go('library');toast('已新增 '+(state.custom.length-old)+' 条，设置中可恢复导入前快照。')}
  catch(e){$('bulkMsg').textContent=e.name==='QuotaExceededError'?'空间不足，当前进度未变。请拆分文件或腾出存储空间。':e.message;window.scrollTo(0,0)}return
  }
 
@@ -913,7 +913,184 @@ document.addEventListener('change',async e=>{
  }
 });
 if(!valid(state)){usable=false;blocked=true;state=fresh();lang=state.lang}
-window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{let x=JSON.parse(e.newValue);if(valid(x)){release();state=x;lang=state.lang;session=null;go('home');toast('已载入另一个窗口保存的最新进度。')}}catch(e){}}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{let x=JSON.parse(e.newValue);if(valid(x)){if(!usable)return;release();baseline=e.newValue;state=x;lang=state.lang;session=null;go('home');toast('已载入另一个窗口保存的最新进度。')}}catch(e){}}});
 state.version=1;home();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+;(()=>{
+const host='https://fwbxwlwenqxgicacbtar.supabase.co'
+const configKey=KEY+'.config'
+let apiKey=''
+const dialog=document.createElement('dialog')
+dialog.id='sync-box'
+dialog.innerHTML=`<style>
+#sync-box{width:min(92vw,400px);max-height:88dvh;box-sizing:border-box;overflow:auto;border:0;border-radius:22px;padding:20px;margin:auto;color:#143849;background:linear-gradient(145deg,#cef5eb,#fff 52%,#d4ebff);font:16px/1.6 system-ui}
+#sync-box::backdrop{background:#14384966}
+#sync-box [hidden]{display:none!important}
+#sync-box button,#sync-box input:not([type=checkbox]){width:100%;margin:5px 0;min-height:44px;font-size:16px;box-sizing:border-box}
+#sync-box p{overflow-wrap:anywhere;white-space:pre-line;font-size:14px;margin:10px 0}
+</style><h2>双语进度同步</h2>
+<p>使用原英语站的账号。确认同步后会合并评分、自加词、练习、笔记和文字草稿。录音和阅读原文留在本机。</p>
+<section id="sync-config"><label>首次使用请导入个人连接文件<input type="file" id="sync-file" accept=".json,application/json"></label><p>只需导入一次，不要将此文件上传至 GitHub。</p></section>
+<form hidden id="sync-login"><input required type="email" placeholder="邮箱" aria-label="邮箱" autocomplete="username"><input required type="password" placeholder="密码" aria-label="密码" autocomplete="current-password"><button class="primary">登录并核对账号</button></form>
+<section hidden id="sync-controls"><p id="sync-account"></p>
+<button class="primary" id="sync-now">核对并同步</button>
+<label><input type="checkbox" id="sync-auto" disabled> 本次打开期间自动同步</label>
+<p>首次手动同步后可开启。回到「今日」后每分钟检查一次，关闭网页后需重新登录。退出后本机进度仍可查看。</p>
+<button id="sync-out" class="soft">退出同步</button></section>
+<p role="status" id="sync-msg"></p>
+<button class="soft" id="sync-close">返回学习</button>`
+document.body.append(dialog)
+const el=id=>dialog.querySelector('#sync-'+id)
+function configure(value){
+ if(!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(value))throw Error('请选择正确的连接文件。')
+ apiKey=value
+ el('login').hidden=false
+ el('config').hidden=true
+}
+try{configure(localStorage.getItem(configKey))}catch{}
+el('file').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  if(file.size>1024)throw Error()
+  const data=JSON.parse(await file.text())
+  if(data.host!==host)throw Error()
+  configure(data.key)
+  localStorage.setItem(configKey,apiKey)
+  report('连接文件已保存，请登录。')
+ }catch{report('请检查连接文件及浏览器存储权限。')}
+ e.target.value=''
+}
+let auth=null,busy=false,last=null,rev=0,notice='仅本机保存'
+function report(text){
+ notice=text
+ el('msg').textContent=text
+ const badge=document.getElementById('sync-label')
+ if(badge)badge.textContent=text
+}
+function reset(){
+ auth=null;last=null;rev=0
+ el('auto').checked=false;el('auto').disabled=true
+ el('account').textContent=''
+ el('login').hidden=false;el('controls').hidden=true
+}
+async function request(path,method='GET',data){
+ if(auth?.refresh_token && auth.expires_at*1000<Date.now()+60000 && !path.startsWith('/auth/')){
+  const old=auth
+  auth=null
+  try{
+   const fresh=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:old.refresh_token})
+   if(!fresh?.access_token||fresh.user?.id!==old.user.id)throw Error()
+   auth=fresh
+  }catch{reset();throw Error('会话已过期，请重新登录同步。')}
+ }
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000)
+ try{
+  const headers={apikey:apiKey,'Content-Type':'application/json'}
+  if(auth)headers.Authorization='Bearer '+auth.access_token
+  if(path.startsWith('/rest/'))headers.Prefer='return=representation'
+  const response=await fetch(host+path,{method,headers,body:JSON.stringify(data),signal:controller.signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+  if(!response.ok){
+   if(response.status===401){reset();throw Error('登录未通过，请核对账号或重新登录。')}
+   if(response.status===409)throw Error('另一设备已更新，请重新核对。')
+   throw Error(path.startsWith('/auth/')?'登录失败，请检查账号和密码。':'同步请求失败，请稍后重试。')
+  }
+  return response.status===204?null:response.json()
+ }finally{clearTimeout(timer)}
+}
+async function run(fn){
+ if(busy)return
+ busy=true
+ dialog.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{await fn()}catch(err){
+  el('auto').checked=false
+  report(err.name==='Error'?err.message:'操作中断，请检查网络和本机空间后重试。')
+ }finally{
+  busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false)
+ }
+}
+const ownerKey=KEY+'.owner'
+function checkOwner(){
+ const bound=localStorage.getItem(ownerKey)
+ if(bound&&bound!==auth.user.id)throw Error('进度已关联另一账号，请使用原账号。')
+}
+el('login').onsubmit=e=>{
+ e.preventDefault();e.stopPropagation()
+ const [email,password]=e.target.elements
+ const data={email:email.value.trim(),password:password.value}
+ e.target.reset()
+ run(async()=>{
+  report('正在核对账号…')
+  const result=await request('/auth/v1/token?grant_type=password','POST',data)
+  if(!result?.access_token||!result.user?.id)throw Error('登录未完成。')
+  auth=result
+  try{checkOwner()}catch(err){reset();throw err}
+  el('login').hidden=true;el('controls').hidden=false
+  el('account').textContent=auth.user.email
+  report('已登录，尚未同步。')
+ })
+}
+el('out').onclick=()=>run(async()=>{
+ try{await request('/auth/v1/logout?scope=local','POST')}
+ finally{reset();report('已退出本页，本机进度保留。')}
+})
+el('close').onclick=()=>dialog.close()
+dialog.oncancel=e=>{if(busy)e.preventDefault()}
+dialog.onclose=()=>el('login').reset()
+document.addEventListener('click',e=>{
+ if(e.target.closest('#sync-open'))dialog.showModal()
+})
+function guard(raw,auto){
+ checkOwner()
+ if(blocked||!usable||raw!==baseline||raw!==localStorage.getItem(KEY)||tab!=='home'||(auto&&!el('auto').checked))
+  throw Error('本机进度或页面已改变，请返回今日重新核对。')
+}
+function content(data){
+ const {level,lang,cap,lesson,...rest}=data
+ return JSON.stringify(rest,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
+  ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)
+}
+async function sync(auto){
+ const raw=baseline
+ guard(raw,auto)
+ const path='/rest/v1/studio_progress?owner_id=eq.'+encodeURIComponent(auth.user.id)
+ const rows=await request(path+'&select=revision,payload&limit=1')
+ if(!Array.isArray(rows)||rows.length>1)throw Error('云端响应异常。')
+ const row=rows[0],version=row?.revision??0
+ if(row&&(!Number.isSafeInteger(version)||version<1||!valid(row.payload)))throw Error('云端记录不兼容，未覆盖。')
+ guard(raw,auto)
+ if(rev&&version<rev)throw Error('云端版本回退，请备份后核对。')
+ if(auto&&version===rev&&last===raw)return
+ if(raw===null&&!row)throw Error('尚无进度，请先学习一个词。')
+ const local=raw===null?null:JSON.parse(raw)
+ if(local&&!valid(local))throw Error('请先备份本机数据。')
+ const delta=local&&row?sqMerge(local,row.payload,next):null
+ const merged=delta?.out||local||row.payload
+ if(!valid(merged))throw Error('合并校验失败。')
+ if(auto&&delta?.conflicts)throw Error('文字有差异，请手动核对同步。')
+ const pull=!local||!!row&&content(merged)===content(row.payload)
+ if(!auto&&!confirm(auth.user.email+'\n本机 '+(local?.log.length||0)+' 次评分，云端 '+(row?.payload.log.length||0)+' 次。\n'+(delta?sqSummary(delta)+'\n':'')+(pull?'取回进度到此设备？':'将合并后的双语进度保存至此账号？')))return
+ guard(raw,auto)
+ localStorage.setItem(ownerKey,auth.user.id)
+ if(raw!==null&&raw!==JSON.stringify(merged))localStorage.setItem(KEY+'.previous',raw)
+ if(!pull){
+  const response=await request(row?path+'&revision=eq.'+version:'/rest/v1/studio_progress',row?'PATCH':'POST',{revision:version+1,payload:merged})
+  if(response?.length!==1||response[0].revision!==version+1)throw Error('另一设备已更新，请重新核对。')
+ }
+ guard(raw,auto)
+ persist(merged)
+ state=merged;lang=state.lang;last=baseline;rev=pull?version:version+1
+ el('auto').disabled=false
+ report('同步完成 · 第 '+rev+' 版 · '+state.log.length+' 次评分')
+ go('home')
+}
+el('now').onclick=()=>run(()=>sync(false))
+function poll(){
+ if(!busy&&auth&&el('auto').checked&&tab==='home'&&!document.hidden&&navigator.onLine&&!dialog.open)run(()=>sync(true))
+}
+setInterval(poll,60000)
+window.addEventListener('online',poll)
+document.addEventListener('visibilitychange',poll)
+window.syncNotice=()=>notice
+})()
