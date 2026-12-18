@@ -1126,8 +1126,12 @@ dialog.innerHTML=`<style>
 <label><input type="checkbox" id="sync-auto" disabled> 本次自动同步双语</label>
 <p>首次手动同步后可开启。回到「今日」后每分钟检查一次，关闭网页后需重新登录。退出后本机进度仍可查看。</p>
 <hr><button class="primary" id="sync-career">核对并同步生涯</button>
-<label><input type="checkbox" id="sync-career-auto"> 本次自动上传和合并生涯资料</label>
-<p>包括财务与健康。可直接勾选，首次会先核对账号和记录。联网返回今日时检查。关闭网页后需重新登录。</p>
+<button type="button" class="soft" id="sync-career-auto" aria-pressed="false">开启生涯自动同步</button>
+<p id="sync-cv-status" role="status">未开启 · 仅本次登录有效</p>
+<section hidden id="sync-cv-consent"><p id="sync-cv-detail"></p>
+<button type="button" class="primary" id="sync-cv-yes">确认合并并开启</button>
+<button type="button" class="soft" id="sync-cv-no">取消</button></section>
+<p>包括成绩、财务和健康。开启后回到「今日」，联网时每分钟检查。关闭网页后需重新登录。</p>
 <button id="sync-versions" class="soft">下载生涯历史版本</button>
 <button id="sync-out" class="soft">退出同步</button></section>
 <p role="status" id="sync-msg"></p>
@@ -1161,11 +1165,18 @@ function report(text){
  const badge=document.getElementById('sync-label')
  if(badge)badge.textContent=text
 }
-let careerReady=false
+let cvEnabled=false
+function cvSet(on,text){
+ cvEnabled=on
+ el('career-auto').setAttribute('aria-pressed',String(on))
+ el('career-auto').textContent=on?'已开启 · 关闭生涯自动同步':'开启生涯自动同步'
+ el('cv-status').textContent=text
+}
 function reset(){
- careerReady=false
+ cvCancel()
+ cvSet(false,'未开启 · 仅本次登录有效')
  auth=null;last=null;rev=0
- el('career-auto').checked=false;el('auto').checked=false;el('auto').disabled=true
+ el('auto').checked=false;el('auto').disabled=true
  el('account').textContent=''
  el('login').hidden=false;el('controls').hidden=true
 }
@@ -1198,7 +1209,8 @@ async function run(fn){
  busy=true
  dialog.querySelectorAll('button').forEach(b=>b.disabled=true)
  try{await fn()}catch(err){
-  el('career-auto').checked=false;el('auto').checked=false
+  if(cvEnabled)cvSet(false,'同步已暂停，请查看提示后重试')
+  el('auto').checked=false
   report(err.name==='Error'?err.message:'操作中断，请检查网络和本机空间后重试。')
  }finally{
   busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false)
@@ -1283,7 +1295,7 @@ el('now').onclick=()=>run(()=>sync(false))
 const cvTable='/rest/v1/jw_career_versions',cvBase=cwKey+'.base'
 function cvGuard(raw,base,auto){
  checkOwner()
- if(tab!=='home'||raw!==localStorage.getItem(cwKey)||base!==localStorage.getItem(cvBase)||(auto&&!el('career-auto').checked))throw Error('本机状态变化，请返回今日重新同步。')
+ if(tab!=='home'||raw!==localStorage.getItem(cwKey)||base!==localStorage.getItem(cvBase)||(auto&&!cvEnabled))throw Error('本机状态变化，请返回今日重新同步。')
 }
 function cvMerge(local,remote,base){
  const key=x=>JSON.stringify(x,Object.keys(x||{}).sort())
@@ -1299,7 +1311,7 @@ function cvMerge(local,remote,base){
  }
  return {rows:[...out.values()],conflicts}
 }
-async function cvSync(auto=false){
+async function cvSync(auto=false,enable=false){
  const raw=localStorage.getItem(cwKey),base=localStorage.getItem(cvBase)
  cvGuard(raw,base,auto)
  const local=cwRead(JSON.parse(raw??'[]'))
@@ -1312,10 +1324,9 @@ async function cvSync(auto=false){
  cvGuard(raw,base,auto)
  if(!row&&!local.length){
   if(auto)return
-  if(!confirm(auth.user.email+'\n两端暂无生涯记录。将本机与此账号关联，勾选后新增的成绩、财务、健康等记录将自动同步。继续？'))return
+  if(!enable&&!confirm(auth.user.email+'\n两端暂无生涯记录。将本机与此账号关联，开启后新增的成绩、财务、健康等记录将自动同步。继续？'))return
   cvGuard(raw,base,auto)
   localStorage.setItem(ownerKey,auth.user.id)
-  careerReady=true
   report('核对完成 · 暂无生涯记录，可开启自动同步')
   return true
  }
@@ -1331,7 +1342,7 @@ async function cvSync(auto=false){
   }
  }
  const data=JSON.stringify(rows),push=data!==JSON.stringify(remote)
- if(!auto&&!confirm(auth.user.email+'\n本机 '+local.length+' 条，云端 '+remote.length+' 条，合并后 '+rows.length+' 条。'+(push?'将生涯资料（可能含成绩、财务、健康）上传至个人 Supabase，保留历史版本。':'将云端资料保存到此浏览器。')+'同一浏览器的其他使用者可查看本机记录。继续？'))return
+ if(!auto&&!enable&&!confirm(auth.user.email+'\n本机 '+local.length+' 条，云端 '+remote.length+' 条，合并后 '+rows.length+' 条。'+(push?'将生涯资料（可能含成绩、财务、健康）上传至个人 Supabase，保留历史版本。':'将云端资料保存到此浏览器。')+'同一浏览器的其他使用者可查看本机记录。继续？'))return
  cvGuard(raw,base,auto)
  localStorage.setItem(ownerKey,auth.user.id)
  if(raw!==null&&raw!==data)localStorage.setItem(cwKey+'.previous',raw)
@@ -1342,25 +1353,37 @@ async function cvSync(auto=false){
  cvGuard(raw,base,auto)
  if(raw!==data)localStorage.setItem(cwKey,data)
  if(base!==data)localStorage.setItem(cvBase,data)
- careerReady=true
  report('生涯同步完成 · 第 '+(ver+Number(push))+' 版 · '+rows.length+' 条')
  return true
 }
-el('career-auto').onchange=()=>{
- const box=el('career-auto')
- if(!box.checked){report('生涯自动同步已关闭');return}
- if(busy){box.checked=false;return}
- if(careerReady){report('本次生涯自动同步已开启');return}
- box.checked=false
- box.disabled=true
- run(async()=>{
-  report('正在核对生涯记录…')
-  if(await cvSync()){
-   box.checked=true
-   report('核对完成 · 本次生涯自动同步已开启')
-  }else report('未开启生涯自动同步')
- }).finally(()=>{box.disabled=false})
+function cvCancel(){
+ el('cv-consent').hidden=true
+ el('career-auto').hidden=false
+ if(!cvEnabled)cvSet(false,'未开启 · 仅本次登录有效')
 }
+dialog.addEventListener('close',cvCancel)
+el('career-auto').onclick=()=>{
+ if(cvEnabled){cvSet(false,'已关闭');report('生涯自动同步已关闭');return}
+ el('cv-detail').textContent='将本机生涯记录与 '+auth.user.email+' 的 Supabase 资料合并并定期上传，包括成绩、财务、健康。云端保留历史，本机退出后仍可查看。'
+ el('cv-consent').hidden=false
+ el('career-auto').hidden=true
+ el('cv-status').textContent='等待确认 · 尚未开启'
+ el('cv-yes').scrollIntoView({block:'nearest'})
+}
+el('cv-no').onclick=cvCancel
+el('cv-yes').onclick=()=>run(async()=>{
+ cvCancel()
+ cvSet(false,'正在核对账号和生涯记录…')
+ try{
+  if(await cvSync(false,true)){
+   cvSet(true,'已开启 · 返回今日后自动检查')
+   report('本次生涯自动同步已开启')
+  }else cvSet(false,'未开启 · 已取消核对')
+ }catch(e){
+  cvSet(false,'未开启 · '+(e.name==='Error'?e.message:'请检查网络或本机存储后重试'))
+  throw e
+ }
+})
 el('career').onclick=()=>run(()=>cvSync())
 el('versions').onclick=()=>run(async()=>{
  checkOwner()
@@ -1375,9 +1398,9 @@ el('versions').onclick=()=>run(async()=>{
 })
 function poll(){
  if(busy||!auth||tab!=='home'||document.hidden||!navigator.onLine||dialog.open)return
- if(el('auto').checked||el('career-auto').checked)run(async()=>{
+ if(el('auto').checked||cvEnabled)run(async()=>{
   if(el('auto').checked)await sync(true)
-  if(el('career-auto').checked&&tab==='home')await cvSync(true)
+  if(cvEnabled&&tab==='home')await cvSync(true)
  })
 }
 setInterval(poll,60000)
