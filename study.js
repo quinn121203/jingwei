@@ -1041,7 +1041,7 @@ function career(){
   return layout(h);
  }
  const upcoming=cwRows.filter(x=>x.date&&x.date>=today()&&!x.done&&['课程','推免','德国留学','科研项目'].includes(x.kind)).sort((a,b)=>a.date.localeCompare(b.date))[0];
- h+='<div class="cw"><small>JINGWEI　/　个人成长</small><h1>生涯</h1>'+(upcoming?'最近安排 · '+upcoming.date+'　'+esc(upcoming.title):'暂无待办或考试')+'</div><small>仅此浏览器保存，与语言账号分开。换设备前请导出备份。</small>';
+ h+='<div class="cw"><small>JINGWEI　/　个人成长</small><h1>生涯</h1>'+(upcoming?'最近安排 · '+upcoming.date+'　'+esc(upcoming.title):'暂无待办或考试')+'</div><small>默认保存在此浏览器。返回今日 → 账号与同步 → 核对并同步生涯。换设备前请导出备份。</small>';
  h+='<label>选择分类<select id="cwType">'+cwKinds.map(k=>'<option '+(cwKind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
  h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
  if(courses)h+='<div class="cwrow cwform"><b>加权 GPA　'+g.mean+'</b>　已计 '+Number(g.credits.toFixed(2))+' 学分<p>未出分课程不计入。请统一使用学校绩点制，不填百分制成绩。</p><details><summary>模拟未来成绩</summary>'+field('Credits','新增学分','',true)+field('Forecast','预计平均绩点','',true)+B('cwSim','计算模拟结果','soft wide')+'<p id="cwResult" aria-live="polite"></p></details></div>';
@@ -1053,12 +1053,12 @@ function career(){
  for(const x of list.sort((a,b)=>courses||task?Number(a.done)-Number(b.done)||(a.date||'z').localeCompare(b.date||'z'):b.date.localeCompare(a.date))){
   h+='<article class="cwrow"><b>'+esc(x.title)+'</b><p>'+esc(x.date)+(courses?'　'+esc(x.amount)+' 学分 · '+(esc(x.grade)||'未出分'):money?'　¥'+esc(x.amount):'')+'</p>'+esc(x.note)+'<div>'+B('cwEdit','编辑','soft',x.id)+((task||courses)?B('cwToggle',x.done?'已完成 · 撤销':'标为完成','soft',x.id):'')+'</div></article>';
  }
- h+=B('cwExport','导出生涯备份','soft wide')+'<label>从备份补入缺少的记录<input type="file" id="cwImport" accept=".json"></label>';
+ h+=B('cwExport','导出生涯备份','soft wide')+'<label>导入生涯备份 · 默认只补缺<input type="file" id="cwImport" accept=".json"></label><label><input id="cwReplace" type="checkbox"> 同编号有差异时恢复备份中的内容，保留其余记录</label>';
  layout(h);
  $('cwType').onchange=e=>{cwKind=e.target.value;career()};
  $('cwImport').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
-  const before=cwBase;
+  const before=cwBase,replace=$('cwReplace').checked;
   try{
    const obj=JSON.parse(await file.text());
    if(obj.schema!==cwKey||tab!=='career'||before!==cwBase||cwEdit)throw Error();
@@ -1066,9 +1066,15 @@ function career(){
    let clashes=0;
    for(const x of cwRead(obj.rows)){
     if(!map.has(x.id))map.set(x.id,x);
-    else if(JSON.stringify(map.get(x.id))!==JSON.stringify(x))clashes++;
+    else if(JSON.stringify(map.get(x.id))!==JSON.stringify(x)){clashes++;if(replace)map.set(x.id,x)}
    }
-   if(confirm('新增 '+(map.size-cwRows.length)+' 条，冲突 '+clashes+' 条保留本机版本。继续？'))cwWrite([...map.values()]);
+   if(confirm('新增 '+(map.size-cwRows.length)+' 条，冲突 '+clashes+' 条'+(replace?'采用备份版本，会先下载当前明文备份':'保留本机版本')+'。继续？')){
+    if(replace&&clashes){
+     localStorage.setItem(cwKey+'.beforeRestore',before);
+     download('生涯恢复前-'+today()+'.json',JSON.stringify({schema:cwKey,rows:cwRows}),'application/json');
+    }
+    cwWrite([...map.values()]);
+   }
   }catch{toast('恢复失败，请检查备份、页面状态或存储空间')}
  };
 }
@@ -1111,14 +1117,18 @@ dialog.innerHTML=`<style>
 #sync-box [hidden]{display:none!important}
 #sync-box button,#sync-box input:not([type=checkbox]){width:100%;margin:5px 0;min-height:44px;font-size:16px;box-sizing:border-box}
 #sync-box p{overflow-wrap:anywhere;white-space:pre-line;font-size:14px;margin:10px 0}
-</style><h2>双语进度同步</h2>
+</style><h2>账号与同步</h2>
 <p>使用原英语站的账号。确认同步后会合并评分、自加词、练习、笔记和文字草稿。录音和阅读原文留在本机。</p>
 <section id="sync-config"><label>首次使用请导入个人连接文件<input type="file" id="sync-file" accept=".json,application/json"></label><p>只需导入一次，不要将此文件上传至 GitHub。</p></section>
 <form hidden id="sync-login"><input required type="email" placeholder="邮箱" aria-label="邮箱" autocomplete="username"><input required type="password" placeholder="密码" aria-label="密码" autocomplete="current-password"><button class="primary">登录并核对账号</button></form>
 <section hidden id="sync-controls"><p id="sync-account"></p>
-<button class="primary" id="sync-now">核对并同步</button>
-<label><input type="checkbox" id="sync-auto" disabled> 本次打开期间自动同步</label>
+<button class="primary" id="sync-now">同步双语学习</button>
+<label><input type="checkbox" id="sync-auto" disabled> 本次自动同步双语</label>
 <p>首次手动同步后可开启。回到「今日」后每分钟检查一次，关闭网页后需重新登录。退出后本机进度仍可查看。</p>
+<hr><button class="primary" id="sync-career">核对并同步生涯</button>
+<label><input type="checkbox" id="sync-career-auto" disabled> 本次自动上传和合并生涯资料</label>
+<p>包括财务与健康。首次手动同步后可开启，联网返回今日时检查。关闭网页后需重新登录。</p>
+<button id="sync-versions" class="soft">下载生涯历史版本</button>
 <button id="sync-out" class="soft">退出同步</button></section>
 <p role="status" id="sync-msg"></p>
 <button class="soft" id="sync-close">返回学习</button>`
@@ -1152,8 +1162,9 @@ function report(text){
  if(badge)badge.textContent=text
 }
 function reset(){
+ el("career-auto").disabled=true
  auth=null;last=null;rev=0
- el('auto').checked=false;el('auto').disabled=true
+ el('career-auto').checked=false;el('auto').checked=false;el('auto').disabled=true
  el('account').textContent=''
  el('login').hidden=false;el('controls').hidden=true
 }
@@ -1186,7 +1197,7 @@ async function run(fn){
  busy=true
  dialog.querySelectorAll('button').forEach(b=>b.disabled=true)
  try{await fn()}catch(err){
-  el('auto').checked=false
+  el('career-auto').checked=false;el('auto').checked=false
   report(err.name==='Error'?err.message:'操作中断，请检查网络和本机空间后重试。')
  }finally{
   busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false)
@@ -1268,8 +1279,81 @@ async function sync(auto){
  go('home')
 }
 el('now').onclick=()=>run(()=>sync(false))
+const cvTable='/rest/v1/jw_career_versions',cvBase=cwKey+'.base'
+function cvGuard(raw,base,auto){
+ checkOwner()
+ if(tab!=='home'||raw!==localStorage.getItem(cwKey)||base!==localStorage.getItem(cvBase)||(auto&&!el('career-auto').checked))throw Error('本机状态变化，请返回今日重新同步。')
+}
+function cvMerge(local,remote,base){
+ const key=x=>JSON.stringify(x,Object.keys(x||{}).sort())
+ const map=xs=>new Map(xs.map(x=>[x.id,x]))
+ const old=map(base),out=map(remote),conflicts=[]
+ for(const x of local){
+  const y=out.get(x.id),prev=old.get(x.id)
+  if(!y||key(y)===key(prev))out.set(x.id,x)
+  else if(key(x)!==key(y)&&key(x)!==key(prev)){
+   conflicts.push(x)
+   // Divergent copies stay in a separate backup, never double-count money or credits.
+  }
+ }
+ return {rows:[...out.values()],conflicts}
+}
+async function cvSync(auto=false){
+ const raw=localStorage.getItem(cwKey),base=localStorage.getItem(cvBase)
+ cvGuard(raw,base,auto)
+ const local=cwRead(JSON.parse(raw??'[]'))
+ const result=await request(cvTable+'?owner_id=eq.'+encodeURIComponent(auth.user.id)+'&select=revision,payload&order=revision.desc&limit=1')
+ if(!Array.isArray(result)||result.length>1)throw Error('生涯云端响应异常')
+ const row=result[0],ver=row?row.revision:0
+ if(row&&(!Number.isSafeInteger(ver)||ver<1))throw Error('版本无效')
+ const remote=cwRead(row?row.payload:[])
+ const {rows,conflicts}=cvMerge(local,remote,cwRead(JSON.parse(base??'[]')))
+ cvGuard(raw,base,auto)
+ if(!row&&!local.length)return report('暂无生涯记录')
+ if(conflicts.length){
+  if(auto)throw Error('生涯记录有冲突，已暂停自动同步。请手动同步。')
+  if(!confirm(conflicts.length+' 条生涯记录有不同修改。先下载本机明文备份，再逐条选择。请勿上传备份至 GitHub。'))return
+  download('生涯冲突-'+today()+'.json',JSON.stringify({schema:cwKey,rows:local}),'application/json')
+  for(const x of conflicts){
+   const i=rows.findIndex(y=>y.id===x.id)
+   const choice=prompt('同一记录有两个版本。输入 1 保留本机，2 保留云端，取消则停止。\n本机 '+JSON.stringify(x)+'\n云端 '+JSON.stringify(rows[i]))
+   if(choice==='1')rows[i]=x
+   else if(choice!=='2')return report('已取消，未合并')
+  }
+ }
+ const data=JSON.stringify(rows),push=data!==JSON.stringify(remote)
+ if(!auto&&!confirm(auth.user.email+'\n本机 '+local.length+' 条，云端 '+remote.length+' 条，合并后 '+rows.length+' 条。'+(push?'将生涯资料（可能含成绩、财务、健康）上传至个人 Supabase，保留历史版本。':'将云端资料保存到此浏览器。')+'同一浏览器的其他使用者可查看本机记录。继续？'))return
+ cvGuard(raw,base,auto)
+ localStorage.setItem(ownerKey,auth.user.id)
+ if(raw!==null&&raw!==data)localStorage.setItem(cwKey+'.previous',raw)
+ if(push){
+  const saved=await request(cvTable,'POST',{revision:ver+1,payload:rows})
+  if(saved?.length!==1||saved[0].revision!==ver+1)throw Error('未确认写入，请重试')
+ }
+ cvGuard(raw,base,auto)
+ if(raw!==data)localStorage.setItem(cwKey,data)
+ if(base!==data)localStorage.setItem(cvBase,data)
+ el('career-auto').disabled=false
+ report('生涯同步完成 · 第 '+(ver+Number(push))+' 版 · '+rows.length+' 条')
+}
+el('career').onclick=()=>run(()=>cvSync())
+el('versions').onclick=()=>run(async()=>{
+ checkOwner()
+ const path=cvTable+'?owner_id=eq.'+encodeURIComponent(auth.user.id)
+ const list=await request(path+'&select=revision,saved_at&order=revision.desc&limit=10')
+ if(!list.length)return report('暂无生涯历史')
+ const v=prompt('输入版本号下载明文备份。打开生涯导入，默认补缺，可勾选恢复同编号记录。\n'+list.map(x=>x.revision+' · '+new Date(x.saved_at).toLocaleString()).join('\n'))
+ if(!v||!/^\d+$/.test(v))return
+ const [row]=await request(path+'&select=payload&revision=eq.'+v)
+ if(!row)return report('未找到该版本')
+ download('生涯-v'+v+'.json',JSON.stringify({schema:cwKey,rows:cwRead(row.payload)}),'application/json')
+})
 function poll(){
- if(!busy&&auth&&el('auto').checked&&tab==='home'&&!document.hidden&&navigator.onLine&&!dialog.open)run(()=>sync(true))
+ if(busy||!auth||tab!=='home'||document.hidden||!navigator.onLine||dialog.open)return
+ if(el('auto').checked||el('career-auto').checked)run(async()=>{
+  if(el('auto').checked)await sync(true)
+  if(el('career-auto').checked&&tab==='home')await cvSync(true)
+ })
 }
 setInterval(poll,60000)
 window.addEventListener('online',poll)
