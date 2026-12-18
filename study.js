@@ -1025,11 +1025,102 @@ function labAction(k,v){
  lab();
 }
 
+const tenFields={
+ '课程':[['term','学期，如 2026 秋'],['weekday','每周上课日',['','周一','周二','周三','周四','周五','周六','周日']],['begin','开始','time'],['finish','结束','time'],['room','教室'],['examTime','考试时间','time'],['weight','计入加权 GPA',['','不计入']]],
+ '推免':[['policy','政策来源与适用学年'],['minGpa','最低 GPA（与课程同制）','num'],['rank','当前专业名次','int'],['limit','允许的最末名次','int'],['rule','其他要求与证明材料','list']],
+ '德国留学':[['school','院校'],['program','专业或博士岗位'],['mentor','导师与研究方向'],['site','官网与核对日期'],['stageDE','申请阶段',['','调研','联系导师','准备材料','已提交','面试','收到结果']],['examName','语言考试及计分制'],['need','最低分（越高越好）','num'],['score','已有成绩','num'],['docs','申请材料，如成绩单、研究计划、推荐信','list']],
+ '科研项目':[['role','角色与职责'],['phase','项目阶段',['','选题','文献综述','研究设计','数据分析','写作','投稿','修订','已发表']],['result','成果与贡献'],['tasks','里程碑','list']],
+ '文献':[['author','作者'],['year','年份'],['journal','期刊或出版社、卷期和页码'],['doi','DOI 或网址'],['project','关联科研项目','project']]
+};
+const tenLists=['rule','docs','tasks'];
+function tenForm(x){
+ return (tenFields[x.kind]||[]).map(([id,label,type])=>{
+  const val=x[id]||'',attr=' id="ten'+id+'"';
+  let input;
+  if(type==='project')input='<select'+attr+'><option value="">未关联</option>'+cwRows.filter(r=>r.kind==='科研项目').map(r=>'<option value="'+esc(r.id)+'" '+(r.id===val?'selected':'')+'>'+esc(r.title)+'</option>').join('')+(val&&!cwRows.some(r=>r.id===val)?'<option selected value="'+esc(val)+'">原项目待恢复</option>':'')+'</select>';
+  else if(Array.isArray(type))input='<select'+attr+'>'+type.map(v=>'<option value="'+esc(v)+'" '+(v===val?'selected':'')+'>'+esc(v||(id==='weight'?'计入':'未设置'))+'</option>').join('')+'</select>';
+  else if(type==='list')input='<textarea maxlength="1800" rows="4" placeholder="每行一项，已完成的行以 ✓ 开头"'+attr+'>'+esc(val)+'</textarea>';
+  else input='<input maxlength="180"'+attr+' value="'+esc(val)+'" '+(type==='time'?'type="time"':type==='num'||type==='int'?'inputmode="decimal"':'')+'>';
+  return '<label>'+label+input+'</label>'
+ }).join('')
+}
+function tenValid(x){
+ for(const [id,,type] of tenFields[x.kind]||[]){
+  const v=x[id];if(v===undefined||v==='')continue;
+  if(typeof v!=='string'||v.length>(type==='list'?1800:180))return false;
+  if(type==='num'&&!cwNum(v,1000)||type==='int'&&!/^[1-9]\d{0,6}$/.test(v)||type==='time'&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)||Array.isArray(type)&&!type.includes(v))return false
+ }
+ if(x.kind==='课程'&&(x.begin||x.finish||x.weekday)&&!(x.weekday&&x.begin&&x.finish&&x.begin<x.finish))return false;
+ return !(x.kind==='课程'&&x.examTime&&!x.date)
+}
+function tenLines(v){return (v||'').split('\n').map(s=>s.trim()).filter(Boolean)}
+function tenCitation(x){
+ return [x.author,x.year&&'('+x.year+')',x.title,x.journal,x.doi?.startsWith('10.')?'https://doi.org/'+x.doi:x.doi].filter(Boolean).join('. ')
+}
+function tenDetail(x){
+ let out=[];
+ const g=cwGpa();
+ for(const [id,label,type] of tenFields[x.kind]||[])if(x[id]&&type!=='list'&&type!=='project'&&x.kind!=='文献')out.push(esc(label.split('，')[0])+' · '+esc(x[id]));
+ if(x.kind==='推免'){
+  out.push(!x.policy?'政策来源待核对':'按录入门槛比较，不代表取得资格');
+  const diff=x.minGpa&&g.credits?+x.minGpa-g.total/g.credits:null;
+  out.push(diff===null?'GPA 待核对':diff>1e-9?'GPA 还差 '+(Math.ceil(diff*100-1e-7)/100).toFixed(2):'GPA 达到所填门槛');
+  out.push(!x.rank||!x.limit?'排名待核对':+x.rank>+x.limit?'排名需提升 '+(x.rank-x.limit)+' 位':'排名达到所填门槛')
+ }
+ if(x.kind==='德国留学'){
+  if(!x.site)out.push('官网要求待核对');
+  out.push(!x.examName||!x.need||!x.score?'语言要求待核对':+x.score>=+x.need?'语言总分达到所填门槛':'语言总分还差 '+(x.need-x.score).toFixed(2))
+ }
+ if(x.kind==='文献')out.push(esc(tenCitation(x)),esc(cwRows.find(r=>r.id===x.project)?.title||''));
+ if(x.kind==='科研项目')for(const v of cwRows.filter(r=>r.kind==='文献'&&r.project===x.id))out.push('引用 · '+esc(tenCitation(v)));
+ const id=(tenFields[x.kind]||[]).find(a=>a[2]==='list')?.[0];
+ let h=out.filter(Boolean).join('<br>');
+ if(id&&x[id]){
+  const lines=tenLines(x[id]);
+  h+='<p>已完成 '+lines.filter(s=>s.startsWith('✓')).length+' / '+lines.length+'</p>'+lines.map((s,i)=>B('cwCheck',esc(s.startsWith('✓')?s:'○ '+s),'soft wide',x.id+'|'+id+'|'+i)).join('')
+ }
+ return h?'<div style="line-height:1.85;margin-bottom:12px">'+h+'</div>':''
+}
+function tenSchedule(rows){
+ const terms=[...new Set(rows.map(x=>x.term||''))];
+ return terms.map(term=>{
+  const list=rows.filter(x=>(x.term||'')===term);
+  const meetings=list.filter(x=>x.weekday).sort((a,b)=>'一二三四五六日'.indexOf(a.weekday[1])-'一二三四五六日'.indexOf(b.weekday[1])||a.begin.localeCompare(b.begin));
+  const exams=list.filter(x=>x.date&&!x.done).sort((a,b)=>(a.date+(a.examTime||'')).localeCompare(b.date+(b.examTime||'')));
+  const g=cwGpa(list);
+  return '<h3>'+esc(term||'未分学期')+' · GPA '+g.mean+'</h3>'+meetings.map(x=>{
+   const overlap=meetings.some(y=>x!==y&&x.weekday===y.weekday&&x.begin<y.finish&&y.begin<x.finish);
+   return jwLine('cwEdit',x.weekday+' '+x.begin+'–'+x.finish+' '+x.title,(overlap?'时间重叠 ':'')+(x.room||''),x.id)
+  }).join('')+(exams.length?'<b>考试日程</b>':'')+exams.map(x=>jwLine('cwEdit',x.title,x.date+' '+(x.examTime||''),x.id)).join('')
+ }).join('')||'新增课程并填写学期与上课时段。'
+}
+function tenTarget(){
+ const g=cwGpa(),a=$('tenRemaining').value,t=$('tenAim').value,m=$('tenMax').value;
+ if(![a,t,m].every(v=>cwNum(v,1000))||+a<=0||+m<=0||+t>+m||cwRows.some(x=>x.kind==='课程'&&!x.weight&&+x.grade>+m))return '请核对学分、目标与满绩点，历史成绩须同一计分制。';
+ const req=(t*(g.credits+Number(a))-g.total)/a,peak=(g.total+m*a)/(g.credits+Number(a));
+ return req>+m+1e-9?'按当前学分无法达到，理论最高 GPA 约 '+peak.toFixed(3):'剩余课程加权平均绩点至少 '+(Math.ceil(Math.max(0,req)*100-1e-7)/100).toFixed(2)+'（向上取两位小数）'
+}
+function tenTools(courses,list){
+ const rows=cwRows.filter(x=>['课程','推免','德国留学','科研项目'].includes(x.kind)&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
+ let h='';
+ if(courses)h+='<div class="cwrow cwform"><details><summary>目标 GPA 反推</summary><p>按全部已计分课程计算。剩余学分包括计划计入的未出分课程。</p>'+[['Remaining','剩余计分学分'],['Aim','目标累计 GPA'],['Max','学校满绩点，如 4 或 5']].map(([k,t])=>'<label>'+t+'<input inputmode="decimal" id="ten'+k+'"></label>').join('')+B('cwAim','计算所需绩点','primary wide')+'<p id="tenAnswer" role="status"></p></details></div><details class="jwglass"><summary>学期课表与考试日程</summary>'+tenSchedule(list)+'</details>';
+ if(cwKind==='文献'&&list.length)h+=B('cwRefs','导出参考文献草稿 · TXT','soft wide');
+ return h+'<details class="jwglass"><summary>升学与科研时间轴 · '+rows.length+'</summary>'+(rows.map(x=>jwLine('cwJump',x.date+' · '+x.title,x.done?'完成':(x.date<today()?'逾期 · ':'')+x.kind,x.id)).join('')||'填写考试日或申请截止日后显示。')+'</details>'+tenCVForm()
+}
+function tenCVForm(){
+ return '<details class="jwglass cwform"><summary>生成学术简历 · 中 / EN / DE</summary><p>切换栏目语言，原文由你填写。只导出下方内容及选中项目的标题、角色与成果。个人信息仅本次填写。</p><label>栏目语言<select id="tenLang"><option>中文</option><option>English</option><option>Deutsch</option></select></label><label>姓名与联系方式<input id="tenName"></label><label>教育背景<textarea id="tenEdu"></textarea></label><label>语言与技能<textarea id="tenSkill"></textarea></label>'+cwRows.filter(x=>x.kind==='科研项目').map(x=>'<label><input style="display:inline;width:22px;vertical-align:middle" type="checkbox" class="tenProject" value="'+esc(x.id)+'">'+esc(x.title)+'</label>').join('')+B('cwCV','预览简历','soft wide')+'<pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="tenPreview"></pre>'+B('cwCVSave','下载预览 · TXT','soft wide')+'</details>'
+}
+function tenCV(){
+ const labels=[['学术简历','教育背景','科研经历','语言与技能'],['Curriculum Vitae','Education','Research Experience','Languages and Skills'],['Lebenslauf','Ausbildung','Forschungserfahrung','Sprachkenntnisse und Fähigkeiten']][$('tenLang').selectedIndex];
+ const selected=[...document.querySelectorAll('.tenProject:checked')].map(e=>cwRows.find(x=>x.id===e.value));
+ return [labels[0],$('tenName').value,...[$('tenEdu').value,selected.map(x=>[x.title,x.role,x.result].filter(Boolean).join(' · ')).join('\n'),$('tenSkill').value].map((s,i)=>s&&labels[i+1]+'\n'+s)].filter(Boolean).join('\n\n')
+}
+
 const cwKey='jw.career.1',cwKinds=['课程','推免','德国留学','科研项目','文献','收入','支出','健康','日复盘','周复盘','月复盘','学期复盘'];
 let cwRows=[],cwBase,cwKind='课程',cwEdit=null;
 const cwNum=(v,max=100000000)=>typeof v==='string'&&/^\d{1,9}(\.\d{1,2})?$/.test(v)&&+v<=max;
 function cwValid(x){
- return x&&cwKinds.includes(x.kind)&&/^\d+(-\d+){3}$/.test(x.id)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=100&&typeof x.note==='string'&&x.note.length<=5000&&typeof x.date==='string'&&(!x.date||(/^\d{4}-\d\d-\d\d$/.test(x.date)&&fmt(new Date(x.date+'T12:00:00'))===x.date))&&typeof x.done==='boolean'&&typeof x.amount==='string'&&typeof x.grade==='string'&&
+ return x&&cwKinds.includes(x.kind)&&tenValid(x)&&/^\d+(-\d+){3}$/.test(x.id)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=100&&typeof x.note==='string'&&x.note.length<=5000&&typeof x.date==='string'&&(!x.date||(/^\d{4}-\d\d-\d\d$/.test(x.date)&&fmt(new Date(x.date+'T12:00:00'))===x.date))&&typeof x.done==='boolean'&&typeof x.amount==='string'&&typeof x.grade==='string'&&
  (x.kind==='课程'?cwNum(x.amount,100)&&+x.amount>0&&(x.grade===''||cwNum(x.grade,100)):['收入','支出'].includes(x.kind)?cwNum(x.amount)&&+x.amount>0:true)
 }
 function cwRead(rows){
@@ -1041,9 +1132,9 @@ function cwWrite(rows){
  const raw=JSON.stringify(cwRead(rows));
  localStorage.setItem(cwKey,raw);cwBase=raw;cwRows=rows;cwEdit=null;career();
 }
-function cwGpa(){
+function cwGpa(rows=cwRows){
  let credits=0,total=0;
- for(const x of cwRows)if(x.kind==='课程'&&x.grade!==''){credits+=+x.amount;total+=x.amount*x.grade}
+ for(const x of rows)if(x.kind==='课程'&&!x.weight&&x.grade!==''){credits+=+x.amount;total+=x.amount*x.grade}
  return {credits,total,mean:credits?(total/credits).toFixed(2):'—'};
 }
 function career(){
@@ -1056,7 +1147,8 @@ function career(){
   h+='<div class="cw cwform"><h2>'+cwKind+'</h2>'+field('Title',courses?'课程名称':cwKind==='文献'?'文献标题':'标题',x.title);
   if(courses||money)h+=field('Amount',courses?'学分':'金额（元）',x.amount,true);
   if(courses)h+=field('Grade','课程绩点 · 未出分请留空',x.grade,true);
-  h+='<label>'+(courses?'考试日期':task?'截止日期':'记录日期')+'<input id="cwDate" type="date" value="'+esc(x.date)+'"></label><label>'+(cwKind.endsWith('复盘')?'完成了什么？遇到什么困难？下一步做什么？':courses?'学期、上课时间与地点':cwKind==='文献'?'作者、年份、DOI 与摘记':'备注与下一步')+'<textarea id="cwNote" rows="5" maxlength="5000">'+esc(x.note)+'</textarea></label></div>'+B('cwSave','保存到本机','primary wide')+B('cwCancel','取消','soft');
+  h+=tenForm(x);
+  h+='<label>'+(courses?'考试日期':task?'截止日期':'记录日期')+'<input id="cwDate" type="date" value="'+esc(x.date)+'"></label><label>'+(cwKind.endsWith('复盘')?'完成了什么？遇到什么困难？下一步做什么？':courses?'课程备注':cwKind==='文献'?'作者、年份、DOI 与摘记':'备注与下一步')+'<textarea id="cwNote" rows="5" maxlength="5000">'+esc(x.note)+'</textarea></label></div>'+B('cwSave','保存到本机','primary wide')+B('cwCancel','取消','soft');
   return layout(h);
  }
  const upcoming=cwRows.filter(x=>x.date&&x.date>=today()&&!x.done&&['课程','推免','德国留学','科研项目'].includes(x.kind)).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -1064,13 +1156,14 @@ function career(){
  h+='<label>选择分类<select id="cwType">'+cwKinds.map(k=>'<option '+(cwKind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
  h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
  if(courses)h+='<div class="cwrow cwform"><b>加权 GPA　'+g.mean+'</b>　已计 '+Number(g.credits.toFixed(2))+' 学分<p>未出分课程不计入。请统一使用学校绩点制，不填百分制成绩。</p><details><summary>模拟未来成绩</summary>'+field('Credits','新增学分','',true)+field('Forecast','预计平均绩点','',true)+B('cwSim','计算模拟结果','soft wide')+'<p id="cwResult" aria-live="polite"></p></details></div>';
+ h+=tenTools(courses,list);
  if(money){
   const month=today().slice(0,7);
   const sum=k=>cwRows.filter(x=>x.kind===k&&x.date.startsWith(month)).reduce((a,x)=>a+Math.round(x.amount*100),0);
   h+='<div class="cwrow">'+month+' 收入 ¥'+(sum('收入')/100).toFixed(2)+' · 支出 ¥'+(sum('支出')/100).toFixed(2)+'<br>本月结余 ¥'+((sum('收入')-sum('支出'))/100).toFixed(2)+'</div>';
  }
  for(const x of list.sort((a,b)=>courses||task?Number(a.done)-Number(b.done)||(a.date||'z').localeCompare(b.date||'z'):b.date.localeCompare(a.date))){
-  h+='<article class="cwrow"><b>'+esc(x.title)+'</b><p>'+esc(x.date)+(courses?'　'+esc(x.amount)+' 学分 · '+(esc(x.grade)||'未出分'):money?'　¥'+esc(x.amount):'')+'</p>'+esc(x.note)+'<div>'+B('cwEdit','编辑','soft',x.id)+((task||courses)?B('cwToggle',x.done?'已完成 · 撤销':'标为完成','soft',x.id):'')+'</div></article>';
+  h+='<article class="cwrow"><b>'+esc(x.title)+'</b><p>'+esc(x.date)+(courses?'　'+esc(x.amount)+' 学分 · '+(esc(x.grade)||'未出分'):money?'　¥'+esc(x.amount):'')+'</p>'+tenDetail(x)+esc(x.note)+'<div>'+B('cwEdit','编辑','soft',x.id)+((task||courses)?B('cwToggle',x.done?'已完成 · 撤销':'标为完成','soft',x.id):'')+'</div></article>';
  }
  h+=B('cwExport','导出生涯备份','soft wide')+'<label>导入生涯备份 · 默认只补缺<input type="file" id="cwImport" accept=".json"></label><label><input id="cwReplace" type="checkbox"> 同编号有差异时恢复备份中的内容，保留其余记录</label>';
  layout(h);
@@ -1099,6 +1192,24 @@ function career(){
 }
 function cwAction(k,v){
  try{
+  if(k==='cwAim'){$('tenAnswer').textContent=tenTarget();return}
+  if(k==='cwRefs')return download('References.txt',cwRows.filter(x=>x.kind==='文献').map(tenCitation).join('\n\n'),'text/plain')
+  if(k==='cwCV'){$('tenPreview').textContent=tenCV();return}
+  if(k==='cwCVSave'){
+   if($('tenPreview').textContent!==tenCV())return toast('请先预览最新内容');
+   return download('CV.txt',tenCV(),'text/plain')
+  }
+  if(k==='cwJump'){cwEdit=cwRows.find(x=>x.id===v);cwKind=cwEdit.kind;return career()}
+  if(k==='cwCheck'){
+   const [id,key,i]=v.split('|');
+   if(!tenLists.includes(key))return;
+   return cwWrite(cwRows.map(x=>{
+    if(x.id!==id)return x;
+    const lines=tenLines(x[key]);
+    lines[i]=lines[i].startsWith('✓')?lines[i].slice(1).trim():'✓ '+lines[i];
+    return {...x,[key]:lines.join('\n')}
+   }))
+  }
   if(k==='cwOpen'){
    cwBase=localStorage.getItem(cwKey);cwRows=cwRead(JSON.parse(cwBase??'[]'));cwEdit=null;return go('career');
   }
@@ -1114,6 +1225,11 @@ function cwAction(k,v){
   if(k==='cwCancel')cwEdit=null;
   if(k==='cwSave'){
    const x={...cwEdit,title:$('cwTitle').value.trim(),date:$('cwDate').value,amount:$('cwAmount')?.value||'',grade:$('cwGrade')?.value||'',note:$('cwNote').value};
+   for(const [id] of tenFields[x.kind]||[]){
+    const value=$('ten'+id).value.trim();
+    if(value)x[id]=value;else delete x[id]
+   }
+   if(!tenValid(x))return toast('请核对数值与时段。周几、开始和结束须同时填写，考试时间须有日期。');
    if(!cwValid(x)||(['收入','支出'].includes(x.kind)&&!x.date))return toast('请检查标题、日期及数值，学分和金额须大于零，最多两位小数');
    return cwWrite([...cwRows.filter(y=>y.id!==x.id),x]);
   }
@@ -1169,7 +1285,7 @@ function knowledge(){
  $('jwFind').oninput=find;find()
 }
 function mine(){
- layout('<h1>我的</h1><section class="jwglass">'+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第九阶段　9.1　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass">'+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十阶段　10.1　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}

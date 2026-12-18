@@ -1,6 +1,19 @@
-const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'e6467433e1ae3e';
+const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'verified-4f6067ba249145';
 const files=["index.html", "study.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))));
+const hashes={"index.html": "8cfdaf9cbaf3db68987d4019f890e5648034bc921ee72983a0a7bc05892efa3d", "study.js": "f652efc81046896d20925ed56ce40cd8bc0d283887f5a5e9db7bb7fb9488fc2f", "icon-180.png": "32d7fdae57b01ec1151b283a6f9d7d69e83f4f0977b1b92f798402fa5a9bbc8d", "icon-192.png": "79bb0e0a66f4c2c74189dc082cc9014220655dbe247102c8b0cb5c75f311c988", "icon-512.png": "7545e14e1f334be1750c2f8d0e818646db2152473d7b7e03f468092e3b69de01", "manifest.webmanifest": "2d8d38364949f9da90425ea0341e5e862585d791bd11728dcb13d434d64201b7"};
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const entries=await Promise.all(files.map(async f=>{
+  const r=await fetch(f+'?build=4f6067ba249145',{cache:'no-store'});
+  if(!r.ok)throw Error(f);
+  const bytes=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer());
+  const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!==hashes[f])throw Error('Release mismatch: '+f);
+  return [f,r];
+ }));
+ const c=await caches.open(cacheName);
+ await Promise.all(entries.map(([f,r])=>c.put(f,r)));
+ await self.skipWaiting();
+})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);
  await clients.claim()
