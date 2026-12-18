@@ -516,6 +516,7 @@ function home(){
  html+='<div class="between"><small>今日已学 '+q.done+' 词 · '+(usable?'本机保存':'未能保存')+'</small>'+B('export','备份进度','soft small')+B('merge','合并备份','soft small')+'</div>';
  html+='<button type="button" class="soft wide" id="sync-open">账号与同步</button><small id="sync-label" class="center">'+esc(window.syncNotice?.()||'仅本机保存')+'</small>';
  if(!de)html+=doors();
+ html+=B('cwOpen','<b>生涯</b><span>课程 · GPA · 成长记录 ›</span>','between soft wide');
  html+=labEntry();
  html+=B('texts','<span>'+icon('book')+'　校园与社科精读</span><span>10 篇 ›</span>','between soft wide');
  html+=B('planner','<b>本轮计划 · 能力错题</b><span>5–20 分 ›</span>','between soft wide');
@@ -758,10 +759,13 @@ function valid(x){
 function showOffline(){
  let e=$('offline');if(e)e.textContent='仅保存在此设备 · 换设备前请备份';
 }
-function render(){({lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
+function render(){({career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
 function press(k,v){
+ if(k.startsWith('cw'))return cwAction(k,v);
+ if(tab==='career'&&k==='back')return cwEdit?cwAction('cwCancel'):go('home');
+
  if(k.startsWith('lab'))return labAction(k,v);
  if(tab==='lab'&&k==='back')return labRun?labAction('labOpen'):go('home');
 
@@ -1000,6 +1004,96 @@ function labAction(k,v){
   save();
  }
  lab();
+}
+
+const cwKey='jw.career.1',cwKinds=['课程','推免','德国留学','科研项目','文献','收入','支出','健康','日复盘','周复盘','月复盘','学期复盘'];
+let cwRows=[],cwBase,cwKind='课程',cwEdit=null;
+const cwNum=(v,max=100000000)=>typeof v==='string'&&/^\d{1,9}(\.\d{1,2})?$/.test(v)&&+v<=max;
+function cwValid(x){
+ return x&&cwKinds.includes(x.kind)&&/^\d+(-\d+){3}$/.test(x.id)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=100&&typeof x.note==='string'&&x.note.length<=5000&&typeof x.date==='string'&&(!x.date||(/^\d{4}-\d\d-\d\d$/.test(x.date)&&fmt(new Date(x.date+'T12:00:00'))===x.date))&&typeof x.done==='boolean'&&typeof x.amount==='string'&&typeof x.grade==='string'&&
+ (x.kind==='课程'?cwNum(x.amount,100)&&+x.amount>0&&(x.grade===''||cwNum(x.grade,100)):['收入','支出'].includes(x.kind)?cwNum(x.amount)&&+x.amount>0:true)
+}
+function cwRead(rows){
+ if(!Array.isArray(rows)||!rows.every(cwValid)||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('数据格式异常，已停止写入');
+ return rows;
+}
+function cwWrite(rows){
+ if(localStorage.getItem(cwKey)!==cwBase)throw Error('另一页面已更新，请重新打开生涯');
+ const raw=JSON.stringify(cwRead(rows));
+ localStorage.setItem(cwKey,raw);cwBase=raw;cwRows=rows;cwEdit=null;career();
+}
+function cwGpa(){
+ let credits=0,total=0;
+ for(const x of cwRows)if(x.kind==='课程'&&x.grade!==''){credits+=+x.amount;total+=x.amount*x.grade}
+ return {credits,total,mean:credits?(total/credits).toFixed(2):'—'};
+}
+function career(){
+ const courses=cwKind==='课程',money=['收入','支出'].includes(cwKind),task=['推免','德国留学','科研项目'].includes(cwKind);
+ const list=cwRows.filter(x=>x.kind===cwKind),g=cwGpa();
+ let h='<style>.cw{background:linear-gradient(125deg,#CEF5EB,#D4EBFF);padding:18px;border-radius:20px;color:#143849}.cw,.cwrow{overflow-wrap:anywhere;min-width:0}.cwrow{padding:14px;background:#ffffffb8;border-radius:16px;white-space:pre-wrap}.cwform input,.cwform textarea{display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;margin:6px 0 12px}.cwform label{display:block}</style>';
+ const field=(id,name,val='',decimal=false)=>'<label>'+name+'<input id="cw'+id+'" '+(decimal?'inputmode="decimal"':'maxlength="100"')+' value="'+esc(val)+'"></label>';
+ if(cwEdit){
+  const x=cwEdit;
+  h+='<div class="cw cwform"><h2>'+cwKind+'</h2>'+field('Title',courses?'课程名称':cwKind==='文献'?'文献标题':'标题',x.title);
+  if(courses||money)h+=field('Amount',courses?'学分':'金额（元）',x.amount,true);
+  if(courses)h+=field('Grade','课程绩点 · 未出分请留空',x.grade,true);
+  h+='<label>'+(courses?'考试日期':task?'截止日期':'记录日期')+'<input id="cwDate" type="date" value="'+esc(x.date)+'"></label><label>'+(cwKind.endsWith('复盘')?'完成了什么？遇到什么困难？下一步做什么？':courses?'学期、上课时间与地点':cwKind==='文献'?'作者、年份、DOI 与摘记':'备注与下一步')+'<textarea id="cwNote" rows="5" maxlength="5000">'+esc(x.note)+'</textarea></label></div>'+B('cwSave','保存到本机','primary wide')+B('cwCancel','取消','soft');
+  return layout(h);
+ }
+ const upcoming=cwRows.filter(x=>x.date&&x.date>=today()&&!x.done&&['课程','推免','德国留学','科研项目'].includes(x.kind)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ h+='<div class="cw"><small>JINGWEI　/　个人成长</small><h1>生涯</h1>'+(upcoming?'最近安排 · '+upcoming.date+'　'+esc(upcoming.title):'暂无待办或考试')+'</div><small>仅此浏览器保存，与语言账号分开。换设备前请导出备份。</small>';
+ h+='<label>选择分类<select id="cwType">'+cwKinds.map(k=>'<option '+(cwKind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
+ h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
+ if(courses)h+='<div class="cwrow cwform"><b>加权 GPA　'+g.mean+'</b>　已计 '+Number(g.credits.toFixed(2))+' 学分<p>未出分课程不计入。请统一使用学校绩点制，不填百分制成绩。</p><details><summary>模拟未来成绩</summary>'+field('Credits','新增学分','',true)+field('Forecast','预计平均绩点','',true)+B('cwSim','计算模拟结果','soft wide')+'<p id="cwResult" aria-live="polite"></p></details></div>';
+ if(money){
+  const month=today().slice(0,7);
+  const sum=k=>cwRows.filter(x=>x.kind===k&&x.date.startsWith(month)).reduce((a,x)=>a+Math.round(x.amount*100),0);
+  h+='<div class="cwrow">'+month+' 收入 ¥'+(sum('收入')/100).toFixed(2)+' · 支出 ¥'+(sum('支出')/100).toFixed(2)+'<br>本月结余 ¥'+((sum('收入')-sum('支出'))/100).toFixed(2)+'</div>';
+ }
+ for(const x of list.sort((a,b)=>courses||task?Number(a.done)-Number(b.done)||(a.date||'z').localeCompare(b.date||'z'):b.date.localeCompare(a.date))){
+  h+='<article class="cwrow"><b>'+esc(x.title)+'</b><p>'+esc(x.date)+(courses?'　'+esc(x.amount)+' 学分 · '+(esc(x.grade)||'未出分'):money?'　¥'+esc(x.amount):'')+'</p>'+esc(x.note)+'<div>'+B('cwEdit','编辑','soft',x.id)+((task||courses)?B('cwToggle',x.done?'已完成 · 撤销':'标为完成','soft',x.id):'')+'</div></article>';
+ }
+ h+=B('cwExport','导出生涯备份','soft wide')+'<label>从备份补入缺少的记录<input type="file" id="cwImport" accept=".json"></label>';
+ layout(h);
+ $('cwType').onchange=e=>{cwKind=e.target.value;career()};
+ $('cwImport').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const before=cwBase;
+  try{
+   const obj=JSON.parse(await file.text());
+   if(obj.schema!==cwKey||tab!=='career'||before!==cwBase||cwEdit)throw Error();
+   const map=new Map(cwRows.map(x=>[x.id,x]));
+   let clashes=0;
+   for(const x of cwRead(obj.rows)){
+    if(!map.has(x.id))map.set(x.id,x);
+    else if(JSON.stringify(map.get(x.id))!==JSON.stringify(x))clashes++;
+   }
+   if(confirm('新增 '+(map.size-cwRows.length)+' 条，冲突 '+clashes+' 条保留本机版本。继续？'))cwWrite([...map.values()]);
+  }catch{toast('恢复失败，请检查备份、页面状态或存储空间')}
+ };
+}
+function cwAction(k,v){
+ try{
+  if(k==='cwOpen'){
+   cwBase=localStorage.getItem(cwKey);cwRows=cwRead(JSON.parse(cwBase??'[]'));cwEdit=null;return go('career');
+  }
+  if(k==='cwExport')return download('生涯-'+today()+'.json',JSON.stringify({schema:cwKey,rows:cwRows}),'application/json');
+  if(k==='cwSim'){
+   const a=$('cwCredits').value,b=$('cwForecast').value,g=cwGpa();
+   $('cwResult').textContent=cwNum(a,1000)&&+a>0&&cwNum(b,100)?'模拟 GPA '+((g.total+a*b)/(g.credits+Number(a))).toFixed(2)+' · 不写入成绩':'请填写正学分和非负绩点';
+   return;
+  }
+  if(k==='cwToggle')return cwWrite(cwRows.map(x=>x.id===v?{...x,done:!x.done}:x));
+  if(k==='cwAdd')cwEdit={kind:cwKind,id:newUID(),done:false,date:['课程','推免','德国留学','科研项目'].includes(cwKind)?'':today()};
+  if(k==='cwEdit')cwEdit=cwRows.find(x=>x.id===v);
+  if(k==='cwCancel')cwEdit=null;
+  if(k==='cwSave'){
+   const x={...cwEdit,title:$('cwTitle').value.trim(),date:$('cwDate').value,amount:$('cwAmount')?.value||'',grade:$('cwGrade')?.value||'',note:$('cwNote').value};
+   if(!cwValid(x)||(['收入','支出'].includes(x.kind)&&!x.date))return toast('请检查标题、日期及数值，学分和金额须大于零，最多两位小数');
+   return cwWrite([...cwRows.filter(y=>y.id!==x.id),x]);
+  }
+  career();
+ }catch(e){toast(e.name==='Error'?e.message:'本机存储不可用，请检查浏览器空间')}
 }
 
 state.version=1;home();
