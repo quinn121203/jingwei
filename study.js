@@ -93,8 +93,9 @@ function sqMerge(left,right,schedule){
   out.drafts[k]=a?{...(a.ts>=v.ts?a:v),text:combine(a.text,v.text)}:v
  }
  if(left.labLog||right.labLog)out.labLog=unique([...(left.labLog||[]),...(right.labLog||[])],e=>e.uid).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
+ if(left.sceneLog||right.sceneLog)out.sceneLog=unique([...(left.sceneLog||[]),...(right.sceneLog||[])],e=>e.uid).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
  out.drills=unique([...(left.drills||[]),...(right.drills||[])],e=>e.uid).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
- return {out,conflicts,extra:out.log.length-left.log.length,extraCards:out.custom.length-left.custom.length,extraTests:(out.labLog||[]).length-(left.labLog||[]).length+out.drills.length-(left.drills||[]).length}
+ return {out,conflicts,extra:out.log.length-left.log.length,extraCards:out.custom.length-left.custom.length,extraTests:(out.sceneLog||[]).length-(left.sceneLog||[]).length+(out.labLog||[]).length-(left.labLog||[]).length+out.drills.length-(left.drills||[]).length}
 }
 function sqSummary(x){
  return '合并后本机新增 '+x.extra+' 次评分、'+x.extraCards+' 个自加词、'+x.extraTests+' 次专项练习。\n并列保存 '+x.conflicts+' 处文字差异。学习阶段和每日上限保留本机设置。'
@@ -520,6 +521,7 @@ function learn(){
 
  let html='<h1>学习</h1>'+tabs()+'<section class="jwglass">'+jwLine('tab','词库','搜索与收藏','library')+jwLine('start','词汇复习',count+' 词','read')+'</section>';
  if(!de)html+=B('awMenu','学术英语 · 辨析与写作　›','primary wide');
+ if(de)html+=B('dzOpen','德语实境课 · 听说与语法　›','primary wide');
  if(!de)html+=doors();
  html+=labEntry();
  html+=B('texts','<span>'+icon('book')+'　校园与社科精读</span><span>10 篇 ›</span>','between soft wide');
@@ -746,6 +748,8 @@ function md(){const customSet=new Set(state.custom);
  }return lines.join('\n')
 }
 function valid(x){
+ if(x?.sceneLog!==undefined&&(!Array.isArray(x.sceneLog)||x.sceneLog.some(e=>!e||!Number.isInteger(e.id)||e.id<0||e.id>=36||typeof e.uid!=='string'||!e.uid||typeof e.ok!=='boolean'||!Number.isSafeInteger(e.ts)||e.ts<1||e.ts>8640000000000000)))return false;
+
  if(x?.labLog!==undefined&&(!Array.isArray(x.labLog)||x.labLog.some(e=>!e||typeof e.id!=='string'||!/^(en|de)(0[1-9]|1[0-8])$/.test(e.id)||typeof e.uid!=='string'||!e.uid||typeof e.ok!=='boolean'||!Number.isSafeInteger(e.ts)||e.ts<1||e.ts>8640000000000000)))return false;
 
  if(!x||!Array.isArray(x.drills||[])||(x.drills||[]).some(e=>!e||typeof e.uid!=='string'||typeof e.ok!=='boolean'||(e.type==='eng'?!(typeof e.id==='string'&&/^(?:[01]-(?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[01])|2-(?:[0-9]|1[01]))$/.test(e.id)):e.type==='sense'?!["promise", "effect", "assess", "observe", "detect", "consultancy", "measure", "verify", "collect", "achieve", "increase", "decrease", "migrate", "improve", "affect", "accept", "require", "describe", "select", "efficient", "effective"].includes(e.id):e.type==='skill'?!(typeof e.id==='string'&&/^(en|de)[|](recall|audio|article|bridge)[|](en|de):[\s\S]+$/.test(e.id)):e.type==='unit'?!/^[usd]([0-9]|[12][0-9])$/.test(e.id):e.type==='read'?!/^(en|de)[0-9]$/.test(e.id):(!['grammar','audio'].includes(e.type)||!/^([1-8])-([1-5])$/.test(e.id)))||!Number.isFinite(e.ts)))return false;
@@ -762,10 +766,13 @@ function valid(x){
 function showOffline(){
  let e=$('offline');if(e)e.textContent='仅保存在此设备 · 换设备前请备份';
 }
-function render(){({academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
+function render(){({deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
 function press(k,v){
+ if(k.startsWith('dz'))return dzAction(k,v);
+ if(tab==='deutsch9'&&k==='back')return dzAction('dzExit');
+
  if(k.startsWith('aw'))return awAction(k,v);
  if(tab==='academic'&&k==='back')return awRun||awIndex>=0?awAction('awMenu'):go('learn');
 
@@ -1162,7 +1169,7 @@ function knowledge(){
  $('jwFind').oninput=find;find()
 }
 function mine(){
- layout('<h1>我的</h1><section class="jwglass">'+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第八阶段　8.1　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass">'+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第九阶段　9.1　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}
@@ -1272,6 +1279,132 @@ function awAction(k,v){
  if(k==='awNext'&&r.done){r.pos++;r.done=false}
  if(!r.done&&r.pos<r.ids.length){const i=r.ids[r.pos];r.options=shuffle([i,i^1])}
  academic()
+}
+
+const dzBank=[["A1", "大学校园", "校门", "Wie heißen Sie?", "您叫什么名字？", "您来自哪里？", "您学什么专业？", "我叫林。", "Ich #heiße# Lin.", "heißen", "ich 后用 heiße。ei 读 /aɪ/，ß 读清辅音 /s/。"], ["A1", "大学校园", "教学楼", "Suchen Sie den Hörsaal?", "您在找阶梯教室吗？", "您去食堂吗？", "您在等教授吗？", "是的，我在找阶梯教室。", "Ja, ich suche #den# Hörsaal.", "der", "suchen 的直接宾语用第四格，阳性 der 变成 den。Hör 的 ö 要圆唇。"], ["A1", "大学校园", "食堂", "Wo ist die Mensa?", "食堂在哪里？", "食堂什么时候开放？", "食堂有什么菜？", "食堂在这里。", "Die Mensa #ist# hier.", "sein", "die Mensa 是第三人称单数，用 ist。hier 的 ie 读长音 /iː/。"], ["A1", "咖啡馆", "柜台", "Was darf es sein?", "您想要点什么？", "您想怎么付款？", "您需要收据吗？", "我想要一杯茶。", "Ich möchte #einen# Tee.", "ein", "der Tee 作宾语，第四格为 einen Tee。Tee 的 ee 是长音 /eː/。"], ["A1", "咖啡馆", "餐桌", "Ist der Platz noch frei?", "这个座位还空着吗？", "这张桌子预订了吗？", "这个座位多少钱？", "是的，这个座位空着。", "Ja, #der# Platz ist frei.", "定冠词", "Platz 是阳性名词，主语用第一格 der。Platz 末尾 tz 读 /ts/。"], ["A1", "咖啡馆", "收银台", "Zusammen oder getrennt?", "一起付还是分开付？", "堂食还是外带？", "现金还是刷卡？", "我们分开付款。", "Wir #zahlen# getrennt.", "zahlen", "wir 的动词形式通常和不定式相同。zahlen 开头的 z 读 /ts/，getrennt 重读第二音节。"], ["A2", "图书馆", "借阅台", "Haben Sie Ihren Bibliotheksausweis dabei?", "您带借书证了吗？", "您已归还图书了吗？", "您要申请新证吗？", "我忘了我的借书证。", "Ich habe #meinen# Ausweis vergessen.", "mein", "der Ausweis 是阳性直接宾语。完成时的过去分词 vergessen 放在句末。"], ["A2", "图书馆", "书架", "Wo steht das Wörterbuch?", "词典放在哪里？", "词典多少钱？", "词典是谁的？", "它在第二层架子上。", "Es steht auf #dem# zweiten Regalbrett.", "das", "表示静态位置用第三格，das Regalbrett 变为 dem Regalbrett，形容词加 -en。"], ["A2", "图书馆", "还书机", "Wann geben Sie das Buch zurück?", "您什么时候还书？", "您什么时候借的书？", "您想借几本书？", "我明天归还这本书。", "Ich gebe das Buch morgen #zurück#.", "zurückgeben", "可分动词在陈述主句中拆开，前缀 zurück 放句末，重音落在 rück。"], ["B1", "火车站", "站台", "Warum nehmen Sie den späteren Zug?", "您为什么坐较晚的车？", "下一班车几点开？", "您在哪换车？", "因为我错过了接驳列车。", "Weil ich den Anschluss verpasst #habe#.", "haben", "weil 引导原因从句，变位助动词排在过去分词之后。"], ["B1", "火车站", "售票处", "Wohin möchten Sie fahren?", "您要去哪里？", "您从哪里出发？", "您何时回来？", "我想去瑞士。", "Ich möchte in #die# Schweiz fahren.", "定冠词", "die Schweiz 是带冠词的国名。表示前往时用 in 加第四格，表示所在地时用 in der Schweiz。"], ["B1", "火车站", "时刻表", "Der Zug kommt zwanzig Minuten später an.", "列车晚到二十分钟。", "列车提前二十分钟出发。", "列车停靠二十分钟。", "您能告诉我，接驳列车是否会等吗？", "Können Sie mir sagen, #ob# der Anschlusszug wartet?", "间接一般疑问句", "ob 表示是否，引导从句，变位动词 wartet 放在末尾。zwanzig 和 zwölf 不要听混。"], ["B2", "研究室", "实验台", "Wie ließe sich der Messfehler verringern?", "如何减小测量误差？", "如何增加样本量？", "如何公布研究结果？", "通过重复测量可以降低随机误差。", "Durch wiederholte Messungen #könnte# man den Zufallsfehler verringern.", "können 的第二虚拟式", "主语 man 是单数。könnte 表示建议或可能性，重复测量不一定消除系统误差。"], ["B2", "研究室", "数据屏", "Wurden die Daten vor der Analyse anonymisiert?", "数据分析前是否做了匿名化？", "数据分析后是否删除？", "是否重新采集了数据？", "是的，数据已在本地匿名化。", "Ja, die Daten sind lokal anonymisiert #worden#.", "过程被动完成时", "过程被动完成时用 sein + 第二分词 + worden。此处不用 geworden。"], ["B2", "研究室", "组会桌", "Worauf führen Sie die Abweichung zurück?", "您把偏差归因于什么？", "您对偏差有多确定？", "您怎样定义偏差？", "我们把它归因于一个未被观察到的因素。", "Wir führen sie auf einen #unbeobachteten# Faktor zurück.", "unbeobachtet", "etwas auf etwas zurückführen 表示归因。阳性第四格 einen 后形容词用 -en。"], ["C1", "博士面试", "研究计划", "Welche Forschungslücke schließen Sie mit Ihrer Arbeit?", "您的研究填补了什么空白？", "您打算何时提交论文？", "您如何招募研究对象？", "以往研究关注城市，而我研究乡村。", "#Während# bisherige Studien Städte untersuchen, konzentriere ich mich auf ländliche Räume.", "用 W 开头的对比连词", "Während 在此表示对比。从句整体占第一位，主句以 konzentriere 开头。"], ["C1", "博士面试", "方法答辩", "Inwiefern sind Ihre Ergebnisse auf andere Regionen übertragbar?", "结果在多大程度上可以推广到其他地区？", "选择这些地区的原因是什么？", "在哪些地区采集了数据？", "只有在制度条件相似时，结果才可以推广。", "Die Ergebnisse sind nur dann übertragbar, #wenn# die institutionellen Bedingungen ähnlich sind.", "与 nur dann 呼应的条件连词，以 w 开头", "nur dann … wenn 限定必要条件。论证时要说明哪些条件影响外部效度。"], ["C1", "博士面试", "评审席", "Wie gehen Sie mit widersprüchlichen Befunden um?", "您怎样处理相互矛盾的发现？", "您如何保存原始数据？", "您如何安排研究经费？", "我会检验这些差异是否可以用方法上的不同来解释。", "Ich würde prüfen, ob sich die Abweichungen durch methodische Unterschiede erklären #lassen#.", "sich lassen + 不定式", "sich erklären lassen 表示可以被解释。主语为复数 Abweichungen，ob 从句末尾用 lassen。"]];
+let dzScene=-1,dzTask=null,dzLevel='';
+function dzPlan(){
+ const items=dzBank.flatMap((q,i)=>[0,1].map(m=>({id:i*2+m,stage:0})));
+ for(const e of (state.sceneLog||[]).slice().sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid))){
+  const item=items[e.id],day=fmt(new Date(e.ts));
+  if(!e.ok){item.stage=0;item.due=day}
+  else if(!item.stage||item.due<=day){
+   item.stage=Math.min(item.stage+1,5);
+   item.due=offset(day,[0,1,3,7,14,30][item.stage]);
+  }
+ }
+ return items
+}
+function dzMap(s,plan){
+ const shapes=[
+ ['gate','hall','shop'],['shop','table','screen'],['table','shelf','screen'],
+ ['train','shop','screen'],['bench','screen','table'],['shelf','screen','table']
+ ][s];
+ function block(x,y,w,d,h,top='#fff',front='#96cfc9',side='#559aa8'){
+  return '<g transform="translate('+x+' '+y+')"><path fill="'+front+'" d="M0 0l'+(-w)+' '+(-w/2)+'v-'+h+'l'+w+' '+w/2+'Z"/><path fill="'+side+'" d="M0 0l'+d+' '+(-d/2)+'v-'+h+'l-'+d+' '+d/2+'Z"/><path fill="'+top+'" d="M0 -'+h+'l-'+w+' '+(-w/2)+' '+d+' '+(-d/2)+' '+w+' '+w/2+'Z"/></g>'
+ }
+ const ink='#336477',blue='#bbe2fa',mint='#b3ecdb';
+ function model(type){
+  let a=block(0,0,39,39,4,blue,'#82bdc8',ink);
+  if(type==='gate')return a+block(-21,-20,7,7,33)+block(0,-9,7,7,33)+block(1,-41,32,9,6,blue,ink);
+  if(type==='hall'||type==='shop'){
+   let h=type==='hall'?48:28;
+   a+=block(0,-7,31,31,h,mint,'#f8f6e8','#94c4d2')+block(0,-7-h,34,34,5,'#fff',ink,ink);
+   for(let j=0;j<h-9;j+=18)for(let k=0;k<3;k++)a+=block(-3-k*10,-10-j-k*5,6,1,12,blue,ink);
+   return a+(type==='shop'?block(-1,-27,34,10,3,'#ffd8a1','#efb67e'):'')
+  }
+  if(type==='screen')return a+block(0,-20,5,5,23)+block(13,-34,35,4,24,blue,ink)+block(9,-40,26,1,12,mint,blue);
+  if(type==='shelf'){
+   for(let j=0;j<3;j++){
+    a+=block(10,-10-j*14,34,13,3,blue);
+    for(let k=0;k<6;k++)a+=block(7-k*5,-15-k*2.5-j*14,4,8,11,mint,[ink,blue,'#ffe0ab'][k%3]);
+   }return a
+  }
+  if(type==='train'){
+   a+=block(16,-9,57,20,20,'#fff','#eafaff',ink)+block(16,-12,57,20,3,blue,'#ed9378');
+   for(let i=0;i<5;i++)a+=block(12-11*i,-18-5.5*i,7,1,8,blue,ink);
+   return a
+  }
+  a+=block(0,-18,8,8,13)+block(0,-15,29,29,4,'#fff',ink);
+  if(type==='bench')return a+block(4,-32,7,7,19,blue,ink)+block(-7,-37,6,6,12,mint);
+  return a+block(0,-8,10,10,9,mint)+block(-20,-18,10,10,9,blue)+block(4,-30,6,6,8,'#fff','#d8b379')
+ }
+ const points=[[73,135],[159,92],[240,135]];
+ return '<div class="dzmap"><svg viewBox="0 0 320 195" aria-hidden="true" width="100%"><ellipse cx="160" cy="132" rx="135" ry="48" fill="#89bfc6" opacity=".23"/>'+block(160,188,140,140,9,'#effdfb','#b0ded9','#96c0d0')+points.map(([x,y],i)=>'<g transform="translate('+x+' '+y+')">'+model(shapes[i])+'</g>').join('')+'</svg>'+points.map(([x,y],i)=>{
+  const n=s*3+i;
+  return '<button class="dzpin" style="left:'+x/3.2+'%;top:'+(y+15)/1.95+'%" data-action="dzSpot" data-v="'+n+'" aria-label="'+dzBank[n][2]+'">'+(plan[n*2].stage&&plan[n*2+1].stage?'✓':i+1)+'</button>'
+ }).join('')+'</div>'
+}
+function deutsch9(){
+ const plan=dzPlan(),due=plan.filter(x=>x.due<=today()).sort((a,b)=>a.stage-b.stage||a.due.localeCompare(b.due));
+ let h='<style>.dzmap{position:relative;background:linear-gradient(145deg,#cef5eb,#d4ebff);border-radius:22px;width:min(100%,480px);margin:auto}.dzmap svg{display:block}.dzmap .dzpin{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#143849;color:white;border:2px solid white;padding:0}.dztext{font-size:var(--reading);line-height:1.75}.dzchoices button{padding:9px 5px;flex:1;min-width:40px}</style>';
+ const show=()=>layout(h);
+ if(dzTask){
+  const r=dzTask,id=r.ids[r.pos];
+  if(id===undefined)return layout('<h1>本轮答对 '+r.score+' / '+r.ids.length+'</h1>'+B('dzExit','返回目录','primary wide'));
+  const q=dzBank[id>>1],m=id%2,ans=q[8].split('#')[1];
+  h+='<small>'+q[0]+' · '+q[1]+' / '+q[2]+'　'+(r.pos+1)+' / '+r.ids.length+'</small><h2>'+(m?'补全你的回答':'听懂对方的话')+'</h2>';
+  h+='<div class="row">'+B('dzHear','听对方','soft')+B('dzSlow','慢速','soft')+'</div>';
+  if(!m&&!r.done){
+   h+='<details class="jwglass"><summary>查看德语原文</summary><p class="dztext">'+q[3]+'</p></details>';
+   for(const j of r.options)h+=B('dzPick',q[j],'soft wide',j)
+  }else{
+   h+='<section class="jwglass"><b class="dztext">'+q[3]+'</b><p>'+q[4]+'</p></section>';
+   if(m){
+    h+='<small>'+q[7]+'</small><div class="dztext">'+q[8].replace('#'+ans+'#',r.done?'<b>'+ans+'</b>':'______')+'</div>';
+    if(!r.done)h+='<label>填入一个词<input id="dzInput" lang="de" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label><small>可用 ae、oe、ue、ss 代替 ä、ö、ü、ß。</small><details><summary>看提示</summary>'+q[9]+'</details>'+B('dzSubmit','核对答案','primary wide')+B('dzSkip','不会，查看答案','soft wide')
+   }
+  }
+  if(r.done){
+   h+='<b>'+(r.ok?'回答正确':'需要再练 · '+(r.answer?'你的答案是 '+esc(r.answer):'已跳过'))+'</b>';
+   if(m)h+='<p>'+q[10]+'</p>'+B('dzReply','听示范并跟读','soft wide');
+   h+='<small>'+(r.saved?(r.ok?'下次复习 '+plan[id].due:'今天重练'):'未保存，请备份进度')+'</small>'+B('dzNext',r.pos+1===r.ids.length?'查看本轮结果':'继续','primary wide');
+  }
+  show();
+  if($('dzInput'))$('dzInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();dzAction('dzSubmit')}};
+  return
+ }
+ if(dzScene>=0){
+  const start=dzScene*3;
+  h+='<div class="between"><h1>'+dzBank[start][1]+'</h1><b>'+dzBank[start][0]+'</b></div>'+dzMap(dzScene,plan)+'<small>点地图上的数字练一段对话，或按顺序完成三段。</small>'+B('dzTour','开始全场景 · 6 题','primary wide');
+  for(let i=start;i<start+3;i++)h+=jwLine('dzSpot',(i-start+1)+'　'+dzBank[i][2],plan.slice(i*2,i*2+2).filter(x=>x.stage).length+' / 2',i);
+  return show()
+ }
+ const level=dzLevel||state.level.de;
+ h+='<section class="jwglass"><small>DEUTSCH · A1 – C1</small><h1>德语实境课</h1>最近答对 '+plan.filter(x=>x.stage).length+' / 36　待复习 '+due.length+'</section>';
+ if(due.length)h+=B('dzReview','复习到期题 · '+due.length+' 题','primary wide');
+ h+='<div class="row dzchoices">'+stages.de.map(l=>B('dzLevel',l,l===level?'primary':'soft',l)).join('')+'</div>';
+ if(level==='A1')h+='<details class="jwglass"><summary>零基础 · 先听四组读音</summary>'+['ei · mein','ie · sie','ö · schön','ü · fünf'].map((x,i)=>B('dzPhon',x,'soft wide',i)).join('')+'<p>ei 像 /aɪ/，ie 拉长读 /iː/。发 ö 和 ü 时保持圆唇，分别尝试发 e 和 i。</p></details>';
+ for(let s=0;s<6;s++)if(dzBank[s*3][0]===level)h+=jwLine('dzScene',dzBank[s*3][1],plan.slice(s*6,s*6+6).filter(x=>x.stage).length+' / 6',s);
+ h+=B('dzCourse','进入 '+level+' 分级课程 · 6 课','soft wide',level)+'<small>选择级别只切换本页内容。语音由设备提供，缺少德语语音时可看原文。</small>';
+ show()
+}
+function dzAction(k,v){
+ if(k==='dzOpen'){dzTask=null;dzScene=-1;dzLevel='';return go('deutsch9')}
+ if(k==='dzLevel')dzLevel=v;
+ if(k==='dzScene')dzScene=+v;
+ if(k==='dzPhon')return speak(['mein, Wein, Zeit','sie, sieben, Liebe','schön, hören, Öl','fünf, Tür, grün'][+v],'de',.72);
+ if(k==='dzCourse'){reviewOnly=false;kind='u';band=v;origin='deutsch9';return go('syllabus')}
+ if(k==='dzExit'){if(dzTask)dzTask=null;else if(dzScene>=0)dzScene=-1;else return go('learn')}
+ if(['dzTour','dzSpot','dzReview'].includes(k)){
+  const ids=k==='dzTour'?Array.from({length:6},(_,i)=>dzScene*6+i):k==='dzSpot'?[2*v,2*v+1]:dzPlan().filter(x=>x.due<=today()).sort((a,b)=>a.stage-b.stage||a.due.localeCompare(b.due)).map(x=>x.id);
+  dzTask={ids,pos:0,score:0,options:shuffle([4,5,6])}
+ }
+ const r=dzTask;
+ if(r&&r.pos<r.ids.length){
+  const id=r.ids[r.pos],q=dzBank[id>>1];
+  if(k==='dzHear'||k==='dzSlow'||k==='dzReply')return speak(k==='dzReply'?q[8].replace(/#/g,''):q[3],'de',k==='dzSlow'?.6:.9);
+  if(!r.done&&['dzPick','dzSubmit','dzSkip'].includes(k)){
+   const answer=k==='dzSubmit'?$('dzInput').value.trim():k==='dzPick'?q[+v]:'';
+   if(!answer&&k==='dzSubmit')return toast('请先填词，或点「不会」');
+   r.ok=id%2?normalizeDE(answer)===normalizeDE(q[8].split('#')[1]):+v===4;
+   r.done=true;r.answer=answer;if(r.ok)r.score++;
+   (state.sceneLog??=[]).push({uid:newUID(),id,ts:Date.now(),ok:r.ok});
+   r.saved=save()
+  }
+  if(k==='dzNext'&&r.done){r.pos++;r.done=false;r.options=shuffle([4,5,6])}
+ }
+ deutsch9()
 }
 
 state.version=1;home();
