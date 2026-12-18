@@ -766,10 +766,13 @@ function valid(x){
 function showOffline(){
  let e=$('offline');if(e)e.textContent='仅保存在此设备 · 换设备前请备份';
 }
-function render(){({deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
+function render(){({apple11,deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
 function press(k,v){
+ if(k.startsWith('ap'))return apAction(k,v);
+ if(tab==='apple11'&&k==='back')return go('mine');
+
  if(k.startsWith('dz'))return dzAction(k,v);
  if(tab==='deutsch9'&&k==='back')return dzAction('dzExit');
 
@@ -1153,6 +1156,7 @@ function career(){
  }
  const upcoming=cwRows.filter(x=>x.date&&x.date>=today()&&!x.done&&['课程','推免','德国留学','科研项目'].includes(x.kind)).sort((a,b)=>a.date.localeCompare(b.date))[0];
  h+='<div class="cw"><small>JINGWEI　/　个人成长</small><h1>生涯</h1>'+(upcoming?'最近安排 · '+upcoming.date+'　'+esc(upcoming.title):'暂无待办或考试')+'</div><small>默认保存在此浏览器。返回今日 → 账号与同步 → 核对并同步生涯。换设备前请导出备份。</small>';
+ h+=apResume();
  h+='<label>选择分类<select id="cwType">'+cwKinds.map(k=>'<option '+(cwKind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
  h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
  if(courses)h+='<div class="cwrow cwform"><b>加权 GPA　'+g.mean+'</b>　已计 '+Number(g.credits.toFixed(2))+' 学分<p>未出分课程不计入。请统一使用学校绩点制，不填百分制成绩。</p><details><summary>模拟未来成绩</summary>'+field('Credits','新增学分','',true)+field('Forecast','预计平均绩点','',true)+B('cwSim','计算模拟结果','soft wide')+'<p id="cwResult" aria-live="polite"></p></details></div>';
@@ -1285,7 +1289,7 @@ function knowledge(){
  $('jwFind').oninput=find;find()
 }
 function mine(){
- layout('<h1>我的</h1><section class="jwglass">'+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十阶段　10.1　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass">'+jwLine('apOpen','Apple 联动','日历与快捷指令')+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十一阶段　11.1　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}
@@ -1523,7 +1527,143 @@ function dzAction(k,v){
  deutsch9()
 }
 
+const apCVKey='jw.resume.url',apKinds=['课程','推免','德国留学','科研项目'];
+function apURL(s){
+ try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
+}
+function apResume(){
+ let url='';
+ try{url=apURL(localStorage.getItem(apCVKey))}catch{}
+ return (url?'<a class="btn center" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="'+esc(url)+'">打开我的在线简历 ↗</a>':'')+'<details class="jwglass"><summary>'+(url?'修改简历链接':'关联我的在线简历')+'</summary><label>仅此浏览器保存 · HTTPS<input id="apURL" type="url" value="'+esc(url)+'"></label>'+B('apSaveCV','保存链接','soft wide')+'</details>'
+}
+function apEscape(s){
+ return String(s).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/([,;])/g,'\\$1')
+}
+function apFold(s){
+ const enc=new TextEncoder();let n=0,r='';
+ for(const c of s){const size=enc.encode(c).length;if(n+size>75){r+='\r\n ';n=1}n+=size;r+=c}
+ return r
+}
+function apICS(rows,from,to,term,alarm,minutes){
+ if(!from||!to||from>to||to>offset(from,365))throw Error('请选择最多 366 天的有效范围');
+ const stamp=new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jingwei//Personal Planner//ZH','CALSCALE:GREGORIAN'];
+ const dates=[];
+ const compact=s=>s.replace(/-/g,'');
+ const dt=(d,t)=>compact(d)+'T'+t.replace(':','')+'00';
+ function event(x,d,tag,title,t,end,room){
+  lines.push('BEGIN:VEVENT','UID:'+x.id+'-'+tag+'-'+compact(d)+'@jingwei.local','DTSTAMP:'+stamp,'SUMMARY:'+apEscape(title));
+  if(t){
+   lines.push('DTSTART:'+dt(d,t));
+   if(end)lines.push('DTEND:'+dt(d,end));else lines.push('DURATION:PT'+minutes+'M');
+   if(alarm)lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+apEscape(title),'TRIGGER:-PT'+alarm+'M','END:VALARM')
+  }else lines.push('DTSTART;VALUE=DATE:'+compact(d),'DTEND;VALUE=DATE:'+compact(offset(d,1)));
+  if(room)lines.push('LOCATION:'+apEscape(room));
+  lines.push('END:VEVENT');dates.push(d+' '+(t||'全天')+' '+title)
+ }
+ for(const x of rows){
+  if(x.done||!apKinds.includes(x.kind))continue;
+  const course=x.kind==='课程';
+  if(course&&term!==null&&(x.term||'')===term&&x.weekday){
+   const weekday='日一二三四五六'.indexOf(x.weekday[1]);
+   let d=offset(from,(weekday-new Date(from+'T12:00:00').getDay()+7)%7);
+   for(;d<=to;d=offset(d,7))event(x,d,'class',x.title,x.begin,x.finish,x.room)
+  }
+  if(x.date>=from&&x.date<=to)event(x,x.date,'due',(course?'考试':x.kind)+' · '+x.title,course?x.examTime:null)
+ }
+ lines.push('END:VCALENDAR');
+ return {dates:dates.sort(),text:lines.map(apFold).join('\r\n')+'\r\n'}
+}
+function apTasks(rows){return rows.filter(x=>apKinds.includes(x.kind)&&!x.done&&(x.kind!=='课程'||x.date)).sort((a,b)=>(a.date||'z').localeCompare(b.date||'z'))}
+function apPlan(rows){
+ const items=apTasks(rows).filter(x=>x.date&&x.date<=today());
+ return [today()+' · 今日计划',...['en','de'].map(l=>label(l)+' · 待学 '+queue(l).now.length+' 词，已学 '+queue(l).done+' 词'),...items.map(x=>x.date+' '+x.kind+' · '+x.title),'睡前复盘 · 今天完成了什么？明天先做什么？'].join('\n')
+}
+let apSection='',apSnapshot=null;
+function apple11(){
+ const rows=jwLocal();
+ if(!rows)return layout('<p>生涯数据无法读取，请先核对本机存储。</p>');
+ apSnapshot=JSON.stringify(rows);
+ const terms=[...new Set(rows.filter(x=>x.kind==='课程'&&x.weekday&&!x.done).map(x=>x.term||''))];
+ const box=(key,title,body)=>'<details class="jwglass stack" '+(key===apSection?'open':'')+'><summary><b>'+title+'</b></summary><div class="stack" style="margin-top:12px">'+body+'</div></details>';
+ const list=apTasks(rows).map(x=>'[JW:'+x.id+'] '+(x.date||'无日期')+' '+(x.kind==='课程'?'考试':x.kind)+' · '+x.title.replace(/[\r\n]+/g,' ')).join('\n');
+ const area=(id,s)=>'<textarea readonly rows="5" id="'+id+'">'+esc(s)+'</textarea>'+B('apCopy','复制文本','soft wide',id);
+ let h='<h1>Apple 联动</h1><small>仅处理当前浏览器记录。日历和提醒事项需要本人导入或授权，无后台双向同步。</small>';
+ h+=box('plan','每日学习计划',area('apPlan',apPlan(rows)));
+ h+=box('idea','快速记录灵感', '<textarea id="apIdea" rows="4" maxlength="5000" placeholder="输入或使用键盘听写"></textarea>'+B('apRecord','保存灵感','primary wide','idea'));
+ h+=box('review','睡前复盘','<textarea id="apReview" rows="5" maxlength="5000" placeholder="今天完成了什么？遇到的困难？明天第一件事？"></textarea>'+B('apRecord','保存复盘','primary wide','review'));
+ h+='<small>灵感与复盘写入「生涯 → 日复盘」，开启生涯同步后会随记录上传。</small>';
+ h+=box('calendar','日历 · 课程、考试与截止日','<label>开始日期<input id="apFrom" type="date" value="'+today()+'"></label><label>结束日期（含当天）<input id="apTo" type="date" value="'+offset(today(),29)+'"></label><label>另加周课表<select id="apTerm"><option value="-1">只导出各学期考试和任务</option>'+terms.map((v,i)=>'<option value="'+i+'">'+esc(v||'未分学期')+'</option>').join('')+'</select></label><label>有时间的考试时长（分钟）<input type="number" id="apMinutes" value="120" min="1" max="1440"></label><label>课程和定时考试提醒<select id="apAlarm"><option value="0">无</option><option value="15">提前 15 分钟</option><option value="30">提前 30 分钟</option><option value="60">提前 1 小时</option></select></label><small>按导入设备本地钟点。周课表按所选日期每周重复，不排除假期。已完成项不导出。重复导入可能产生重复日程。</small>'+B('apPreview','预览日程','soft wide')+'<div id="apEvents" role="status"></div>');
+ h+=box('tasks','提醒事项 · 手动或快捷指令辅助','<small>每行一条，保留 [JW:编号] 方便回传。日期仅为文字，提醒时间需另设。只复制到私人清单。</small>'+area('apList',list)+'<b>回传已完成任务</b><small>粘贴已完成的标题，每行一条。核对后才会写入。</small><textarea rows="4" id="apDone"></textarea>'+B('apMatch','核对已完成项','soft wide')+'<div id="apMatches"></div>');
+ h+=box('links','快捷指令与手表','<p>快捷指令中添加「打开 URL」，使用下面的入口。可用时间自动化打开计划和复盘。Apple Watch 请在 iPhone 的 Watch 设置里开启日历和提醒事项通知镜像。</p>'+['plan','idea','review','tasks'].map((v,i)=>'<label>'+['每日计划','灵感','睡前复盘','完成回传'][i]+'<input readonly id="apLink'+i+'" value="'+esc(location.href.split(/[?#]/)[0]+'#jw-'+v)+'"></label>'+B('apCopy','复制入口','soft', 'apLink'+i)).join(''));
+ h+='<p role="status" id="apStatus"></p>';
+ layout(h);
+ $('apTerm').onchange=()=>{$('apEvents').textContent=''};
+ for(const id of ['apFrom','apTo','apMinutes','apAlarm'])$(id).oninput=()=>{$('apEvents').textContent=''};
+ $('apDone').oninput=()=>{$('apMatches').textContent=''};
+ $('apEvents').terms=terms
+}
+function apAction(k,v){
+ try{
+  if(k==='apOpen'){apSection=v||'';return go('apple11')}
+  if(k==='apSaveCV'){
+   const url=apURL($('apURL').value.trim());if(!url)return toast('请输入有效的 HTTPS 地址');
+   localStorage.setItem(apCVKey,url);career();return toast('简历链接已保存到本机')
+  }
+  if(k==='apCopy'){
+   const el=$(v);el.select();
+   if(!navigator.clipboard)return toast('已选中文本，请手动复制');
+   return navigator.clipboard.writeText(el.value).then(()=>toast('已复制'),()=>toast('请长按手动复制'))
+  }
+  const rows=jwLocal();
+  if(!rows||JSON.stringify(rows)!==apSnapshot)throw Error('记录已更新，请重新打开 Apple 联动');
+  if(k==='apPreview'||k==='apDownload'){
+   const minutes=Number($('apMinutes').value);
+   if(!Number.isInteger(minutes)||minutes<1||minutes>1440)throw Error('考试时长须为 1 至 1440 分钟');
+   const box=$('apEvents'),ics=apICS(rows,$('apFrom').value,$('apTo').value,box.terms[+$('apTerm').value]??null,+$('apAlarm').value,minutes);
+   if(!ics.dates.length){box.textContent='没有符合日期范围的记录';return}
+   if(k==='apDownload')return download('Jingwei-'+today()+'.ics',ics.text,'text/calendar;charset=utf-8');
+   box.innerHTML='<p>共 '+ics.dates.length+' 项</p><div style="max-height:200px;overflow:auto">'+ics.dates.map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>'+B('apDownload','下载日历 .ics','primary wide');return
+  }
+  let changed=rows;
+  if(k==='apRecord'){
+   const idea=v==='idea',note=$(idea?'apIdea':'apReview').value.trim();
+   if(!note)throw Error('请先填写内容');
+   changed=rows.concat({id:newUID(),kind:'日复盘',title:(idea?'灵感 · ':'睡前复盘 · ')+today(),note,date:today(),grade:'',amount:'',done:false})
+  }else if(k==='apMatch'||k==='apComplete'){
+   const ids=new Set($('apDone').value.split(/\r?\n/).map(x=>x.trim().match(/^\[JW:([0-9-]+)\]/)?.[1]).filter(Boolean));
+   const hits=apTasks(rows).filter(x=>ids.has(x.id));
+   if(!hits.length){$('apMatches').textContent='没有匹配的未完成项';return}
+   if(k==='apMatch'){
+    $('apMatches').innerHTML=hits.map(x=>'<p>'+esc(x.kind+' · '+x.title+' '+x.date)+'</p>').join('')+B('apComplete','确认完成 '+hits.length+' 项','primary wide');return
+   }
+   changed=rows.map(x=>hits.includes(x)?{...x,done:true}:x)
+  }else return;
+  const raw=localStorage.getItem(cwKey);
+  if(JSON.stringify(JSON.parse(raw??'[]'))!==apSnapshot)throw Error('本机已变化，请重新打开');
+  localStorage.setItem(cwKey,JSON.stringify(cwRead(changed)));
+  apSnapshot=JSON.stringify(changed);
+  if(k==='apRecord')$(v==='idea'?'apIdea':'apReview').value='';
+  else{$('apList').value=$('apList').value.split('\n').filter(line=>apTasks(changed).some(x=>line.startsWith('[JW:'+x.id+']'))).join('\n');$('apDone').value='';$('apMatches').textContent='已回传至本机';$('apEvents').textContent='';$('apPlan').value=apPlan(changed)}
+  toast('已保存到本机生涯')
+ }catch(e){toast(e.name==='Error'?e.message:'保存失败，请检查本机空间')}
+}
+function apRoute(){
+ const cv=location.hash.match(/^#jw-resume=([a-z0-9-]+[.]github[.]io\/[a-zA-Z0-9_-]+\/)$/);
+ if(cv){
+  history.replaceState(null,'',location.pathname+location.search);
+  cwAction('cwOpen');
+  const field=$('apURL');
+  if(field){field.value='https://'+cv[1];field.closest('details').open=true;field.scrollIntoView({block:'center'})}
+  return
+ }
+ const m=location.hash.match(/^#jw-(idea|review|plan|tasks|calendar)$/);
+ if(m){history.replaceState(null,'',location.pathname+location.search);jwFrom='mine';apAction('apOpen',m[1])}
+}
+window.addEventListener('hashchange',apRoute);
+
 state.version=1;home();
+apRoute();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 ;(()=>{
