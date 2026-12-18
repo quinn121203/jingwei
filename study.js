@@ -92,8 +92,9 @@ function sqMerge(left,right,schedule){
   let a=left.drafts[k];
   out.drafts[k]=a?{...(a.ts>=v.ts?a:v),text:combine(a.text,v.text)}:v
  }
+ if(left.labLog||right.labLog)out.labLog=unique([...(left.labLog||[]),...(right.labLog||[])],e=>e.uid).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
  out.drills=unique([...(left.drills||[]),...(right.drills||[])],e=>e.uid).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
- return {out,conflicts,extra:out.log.length-left.log.length,extraCards:out.custom.length-left.custom.length,extraTests:out.drills.length-(left.drills||[]).length}
+ return {out,conflicts,extra:out.log.length-left.log.length,extraCards:out.custom.length-left.custom.length,extraTests:(out.labLog||[]).length-(left.labLog||[]).length+out.drills.length-(left.drills||[]).length}
 }
 function sqSummary(x){
  return '合并后本机新增 '+x.extra+' 次评分、'+x.extraCards+' 个自加词、'+x.extraTests+' 次专项练习。\n并列保存 '+x.conflicts+' 处文字差异。学习阶段和每日上限保留本机设置。'
@@ -515,6 +516,7 @@ function home(){
  html+='<div class="between"><small>今日已学 '+q.done+' 词 · '+(usable?'本机保存':'未能保存')+'</small>'+B('export','备份进度','soft small')+B('merge','合并备份','soft small')+'</div>';
  html+='<button type="button" class="soft wide" id="sync-open">账号与同步</button><small id="sync-label" class="center">'+esc(window.syncNotice?.()||'仅本机保存')+'</small>';
  if(!de)html+=doors();
+ html+=labEntry();
  html+=B('texts','<span>'+icon('book')+'　校园与社科精读</span><span>10 篇 ›</span>','between soft wide');
  html+=B('planner','<b>本轮计划 · 能力错题</b><span>5–20 分 ›</span>','between soft wide');
  if(!de)html+=B('profileEN','<b>英语学术能力</b><span>分项测评 ›</span>','between soft wide');
@@ -740,6 +742,8 @@ function md(){const customSet=new Set(state.custom);
  }return lines.join('\n')
 }
 function valid(x){
+ if(x?.labLog!==undefined&&(!Array.isArray(x.labLog)||x.labLog.some(e=>!e||typeof e.id!=='string'||!/^(en|de)(0[1-9]|1[0-8])$/.test(e.id)||typeof e.uid!=='string'||!e.uid||typeof e.ok!=='boolean'||!Number.isSafeInteger(e.ts)||e.ts<1||e.ts>8640000000000000)))return false;
+
  if(!x||!Array.isArray(x.drills||[])||(x.drills||[]).some(e=>!e||typeof e.uid!=='string'||typeof e.ok!=='boolean'||(e.type==='eng'?!(typeof e.id==='string'&&/^(?:[01]-(?:[0-9]|[1-9][0-9]|1[0-2][0-9]|13[01])|2-(?:[0-9]|1[01]))$/.test(e.id)):e.type==='sense'?!["promise", "effect", "assess", "observe", "detect", "consultancy", "measure", "verify", "collect", "achieve", "increase", "decrease", "migrate", "improve", "affect", "accept", "require", "describe", "select", "efficient", "effective"].includes(e.id):e.type==='skill'?!(typeof e.id==='string'&&/^(en|de)[|](recall|audio|article|bridge)[|](en|de):[\s\S]+$/.test(e.id)):e.type==='unit'?!/^[usd]([0-9]|[12][0-9])$/.test(e.id):e.type==='read'?!/^(en|de)[0-9]$/.test(e.id):(!['grammar','audio'].includes(e.type)||!/^([1-8])-([1-5])$/.test(e.id)))||!Number.isFinite(e.ts)))return false;
  if(x.clocks&&Object.values(x.clocks).some(t=>!Number.isFinite(t)))return false;
 
@@ -754,10 +758,13 @@ function valid(x){
 function showOffline(){
  let e=$('offline');if(e)e.textContent='仅保存在此设备 · 换设备前请备份';
 }
-function render(){({home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
+function render(){({lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
 function press(k,v){
+ if(k.startsWith('lab'))return labAction(k,v);
+ if(tab==='lab'&&k==='back')return labRun?labAction('labOpen'):go('home');
+
  if(k==='personalPreview')return personalPreview();
  if(k==='refCommit')return refCommit()
  if(k==='refExport')return refExport()
@@ -914,6 +921,87 @@ document.addEventListener('change',async e=>{
 });
 if(!valid(state)){usable=false;blocked=true;state=fresh();lang=state.lang}
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{let x=JSON.parse(e.newValue);if(valid(x)){if(!usable)return;release();baseline=e.newValue;state=x;lang=state.lang;session=null;go('home');toast('已载入另一个窗口保存的最新进度。')}}catch(e){}}});
+const labBank=[["en01", "研究方法", "辨析", "A test gives consistent scores but measures speed instead of comprehension. It is reliable, but lacks ___.", "validity", "precision", "consistency", "Reliability concerns consistency. Validity concerns whether evidence supports the intended interpretation. 一致的分数也可能测错能力。"], ["en02", "研究方法", "抽样", "A voluntary survey on a cycling forum finds overwhelming support for bike lanes. What most limits a citywide claim?", "Selection bias", "Rounding error", "Random assignment", "People who join the forum and respond may differ systematically from other residents. 扩大同一论坛的样本也未必解决问题。"], ["en03", "研究方法", "因果", "Cities that adopted a policy were already growing faster. Which assumption of a simple difference-in-differences analysis is most in doubt?", "Parallel trends without the policy", "Equal population sizes", "Equal initial incomes", "The key issue is how outcomes would have changed without treatment. 政策前的增速差异提示平行趋势假设需要论证。"], ["en04", "经济学", "辨析", "Revenue rose from 100 to 110 while costs rose from 80 to 95. Which statement is accurate?", "Profit fell by 25%.", "Profit fell by 5%.", "Profit rose by 10%.", "Profit is revenue minus costs. 利润从 20 降到 15，降幅以原利润 20 为分母。"], ["en05", "经济学", "图表写作", "The share of renters rose from 20% to 25%. Describe the absolute change.", "It rose by five percentage points.", "It rose by five percent.", "It rose to five percentage points.", "Percentage points measure a difference between two percentages. 相对增长率则是 25%。"], ["en06", "经济学", "论证", "Even if a subsidy raises output, the welfare gain may be small when the environmental costs, which firms do not bear, are high. What is the main claim?", "The welfare gain may be limited.", "Firms bear all environmental costs.", "A subsidy always lowers output.", "Remove the concession and the relative clause to find the main clause. 即便产出提高，外部成本仍可能抵消收益。"], ["en07", "政治学", "辨析", "A council passed a rule in June. Local agencies began to ___ it in September by applying it to new cases.", "implement", "repeal", "draft", "To implement is to put a decision into practice. 题意为执行已通过的规则，repeal 指废除，draft 指起草。"], ["en08", "政治学", "证据", "Turnout rose after online registration began. No comparison group was observed. Which wording best fits the evidence?", "Turnout rose following the change.", "The change caused the rise.", "Without the change, turnout would have fallen.", "Following marks time order. 缺乏反事实证据时，时间先后不能单独证明政策效果。"], ["en09", "政治学", "长句", "That voters who distrust parties may still vote does not imply that trust is irrelevant. What does the author reject?", "The inference that trust does not matter", "The possibility that distrustful voters vote", "The existence of political distrust", "The first that-clause is the subject of does not imply. 否定的是推论，不能把它读成对前提的否定。"], ["en10", "社会学", "辨析", "The questionnaire asks how often respondents meet friends. This is an ___ of social contact.", "indicator", "intervention", "incentive", "An indicator is an observable measure of a broader concept. 见面频率是指标，不能完整代表关系质量。"], ["en11", "社会学", "推理", "Districts with more graduates report higher average incomes. Which conclusion goes beyond these data?", "Each graduate earns more than every non-graduate.", "The comparison concerns districts.", "Individual earnings could overlap.", "Group averages do not establish an individual ranking. 从地区均值直接推到个人容易产生生态谬误。"], ["en12", "社会学", "写作", "Interviews covered only first-year students at one university. Which sentence sets an appropriate boundary?", "The findings may not extend to other cohorts.", "The findings describe all university students.", "The interviews establish a universal pattern.", "A cohort is a group sharing a period or experience. 描述研究局限时应说明外推范围。"], ["en13", "人文阅读", "辨析", "The historian uses private letters to ___ the official account by adding exceptions, without rejecting it entirely.", "qualify", "endorse unconditionally", "dismiss", "To qualify a claim is to limit its scope. 这里指补充限制条件，区别于全盘认可或否定。"], ["en14", "人文阅读", "长句", "Only after the archive opened did scholars realize how much the editor had omitted. What became clear then?", "The extent of the omissions", "The date of the opening", "The identity of the editor", "Only after at the front triggers inversion. 把 did scholars realize 还原为 scholars realized，再读 how much 引导的宾语从句。"], ["en15", "人文阅读", "反驳", "A critic argues that every edition omitted the preface. Which finding directly refutes the claim?", "One verified edition contains the preface.", "Most copies are damaged.", "The author disliked the preface.", "One counterexample defeats a universal statement. 先圈出 every，再寻找真正的反例。"], ["en16", "学术写作", "搭配", "The new evidence casts ___ on the earlier estimate.", "doubt", "doubts about", "a doubtful", "Cast doubt on means to make a claim seem less certain. 注意固定搭配中的介词 on。"], ["en17", "学术写作", "改写", "The researchers conducted an analysis of the responses. Choose the most concise equivalent.", "The researchers analyzed the responses.", "The responses analyzed the researchers.", "The researchers collected the responses.", "Use the verb analyze to replace a longer noun phrase. 收集与分析是不同步骤。"], ["en18", "学术写作", "限定", "The confidence interval includes both small benefits and small harms. Which interpretation is justified?", "The direction of the effect remains uncertain.", "The effect is exactly zero.", "The intervention is proven beneficial.", "The interval spans effects on both sides of zero. 未能确定方向，并不等于已证明无效应。"], ["de01", "大学校园", "A1", "Guten Morgen! Wie heißen Sie?", "Ich heiße Lin.", "Ich wohne in Bonn.", "Ich bin zwanzig.", "对方问姓名。heißen 表示叫作，ei 读作 /aɪ/，ß 发清辅音 /s/。"], ["de02", "大学校园", "A1", "Wo ist die Mensa?", "Sie ist neben der Bibliothek.", "Um zwölf Uhr.", "Zwei Euro, bitte.", "Wo 问地点。die Mensa 是食堂，表示静态位置时 neben 后接第三格，die Bibliothek 变为 der Bibliothek。"], ["de03", "大学校园", "A1", "我走进阶梯教室。Ich gehe in ___ Hörsaal.", "den", "dem", "der", "der Hörsaal 是阶梯教室。进入某地表示方向，in 后接第四格，阳性冠词变为 den。", "Ich gehe in den Hörsaal."], ["de04", "咖啡馆", "A1", "Was möchten Sie trinken?", "Einen Kaffee, bitte.", "Mit Karte, bitte.", "Zum Mitnehmen, bitte.", "点饮品可省略 Ich möchte。der Kaffee 作宾语时为 einen Kaffee，重音常落在第二音节。"], ["de05", "咖啡馆", "A1", "Mit Milch oder ohne Milch?", "Ohne Milch, bitte.", "Ein Stück Kuchen.", "Hier, bitte.", "ohne 表示不加，后接第四格。用 Ohne Milch, bitte. 礼貌地说不要牛奶。"], ["de06", "咖啡馆", "A1", "Wie möchten Sie bezahlen?", "Mit Karte, bitte.", "Ein Wasser, bitte.", "Am Fenster, bitte.", "bezahlen 是付款，mit Karte 表示刷卡。Karte 的第一个音节重读。"], ["de07", "图书馆", "A2", "我想借这本书。Ich möchte ___ Buch ausleihen.", "dieses", "diesem", "dieser", "das Buch 是中性名词，第四格为 dieses Buch。情态动词后 ausleihen 放句尾。", "Ich möchte dieses Buch ausleihen."], ["de08", "图书馆", "A2", "Wann muss ich das Buch zurückgeben?", "Spätestens am Freitag.", "Im zweiten Stock.", "Mit dem Ausweis.", "spätestens 是最迟。am Freitag 表示周五，zurückgeben 表示归还。"], ["de09", "图书馆", "A2", "请问可以续借吗？Kann ich die Leihfrist ___?", "verlängern", "übersetzen", "ausdrucken", "die Leihfrist 是借期。verlängern 表示延长，übersetzen 是翻译。", "Kann ich die Leihfrist verlängern?"], ["de10", "火车站", "B1", "Der Zug fällt aus. Was bedeutet das?", "Der Zug fährt nicht.", "Der Zug fährt früher.", "Der Zug ist pünktlich.", "ausfallen 是取消，可分动词的前缀 aus 在主句句末。不同于 sich verspäten（晚点）。"], ["de11", "火车站", "B1", "Ich weiß nicht, ob ich den Anschluss ___.", "erreiche", "erreichen", "erreicht", "ob 引导间接一般疑问句，变位动词置于从句末尾。den Anschluss erreichen 表示赶上换乘。", "Ich weiß nicht, ob ich den Anschluss erreiche."], ["de12", "火车站", "B1", "Der Zug fährt heute von Gleis sieben statt von Gleis drei. Wo steigen Sie ein?", "An Gleis sieben.", "An Gleis drei.", "An Gleis zehn.", "statt 表示取代。听广播时要同时抓住变更后的站台和原站台。"], ["de13", "研究室", "B2", "Die Stichprobe ist klein. Welche Aussage ist angemessen?", "Die Ergebnisse sind nur bedingt übertragbar.", "Die Studie beweist alles.", "Die Stichprobe ist deshalb repräsentativ.", "die Stichprobe 是样本。nur bedingt übertragbar 表示外推范围有限，适合讨论研究局限。"], ["de14", "研究室", "B2", "Obwohl die Daten unvollständig sind, ___ wir ein Muster.", "erkennen", "wir erkennen", "erkannt", "从句占据主句第一位，主句变位动词紧跟逗号，主语随后。", "Obwohl die Daten unvollständig sind, erkennen wir ein Muster."], ["de15", "研究室", "B2", "请礼貌请求同事解释方法。", "Könnten Sie die Methode näher erläutern?", "Sie müssen sofort gehen.", "Die Methode ist mir völlig klar.", "Könnten Sie 用第二虚拟式缓和请求。etwas näher erläutern 表示进一步说明。", "Könnten Sie die Methode näher erläutern?"], ["de16", "博士面试", "C1", "Worin besteht der Beitrag Ihrer Arbeit zur Forschung?", "Ich verknüpfe zwei bislang getrennte Forschungsansätze.", "Ich habe die Frist eingehalten.", "Ich wohne in der Nähe.", "问题关注研究贡献。bislang getrennte Forschungsansätze 指此前相互独立的研究路径。"], ["de17", "博士面试", "C1", "Wie würden Sie einem möglichen Einwand begegnen?", "Ich würde die Annahme mit alternativen Daten prüfen.", "Ich würde das Thema nicht erwähnen.", "Ich habe den Raum bereits reserviert.", "einem Einwand begegnen 表示回应质疑，begegnen 支配第三格。回答要说明如何检验假设。"], ["de18", "博士面试", "C1", "Die Befunde legen nahe, ___ institutionelle Faktoren eine Rolle spielen.", "dass", "denn", "trotz", "nahelegen 表示提示某种解释，dass 引出内容从句，变位动词 spielen 在末尾。", "Die Befunde legen nahe, dass institutionelle Faktoren eine Rolle spielen."]];
+let labRun=null;
+const labName=()=>lang==='de'?'德国场景听说':'学术推理训练';
+function labPlan(){
+ const items=labBank.filter(q=>q[0].startsWith(lang)).map(q=>({q,step:0}));
+ const history=(state.labLog||[]).filter(e=>e.id.startsWith(lang)).sort((a,b)=>a.ts-b.ts||a.uid.localeCompare(b.uid));
+ const index=new Map(items.map(x=>[x.q[0],x]));
+ for(const e of history){
+  const x=index.get(e.id),day=fmt(new Date(e.ts));
+  if(!e.ok){x.step=0;x.due=day}
+  else if(!x.step||day>=x.due){
+   x.step=Math.min(5,x.step+1);
+   x.due=offset(day,[0,1,3,7,14,30][x.step]);
+  }
+ }
+ const recent=history.slice(-6),advanced=recent.filter(e=>e.ok).length>=5;
+ const rank=x=>x.due?(x.due<=today()?(x.step?1:0):3):2;
+ const order=x=>lang==='en'&&advanced?-(Number(x.q[0].slice(2))-1)%3:0;
+ const sorted=items.slice().sort((a,b)=>rank(a)-rank(b)||order(a)-order(b));
+ return {items,due:sorted.filter(x=>rank(x)<2),next:sorted.filter(x=>rank(x)<3).slice(0,5)};
+}
+function labEntry(){
+ return B('labOpen','<b>'+labName()+'</b><span>待复习 '+labPlan().due.length+' ›</span>','between soft wide');
+}
+function lab(){
+ const {items,due,next}=labPlan(),de=lang==='de';
+ let h='<style>.jwlab{background:linear-gradient(125deg,#cef5eb,#d4ebff);color:#143849;padding:20px;border-radius:22px;overflow-wrap:anywhere}.jwlab p{line-height:1.55}.jwchoice{white-space:normal;height:auto;min-height:50px;text-align:left;overflow-wrap:anywhere;line-height:1.5;padding:14px}.jwchoice:disabled{opacity:1}</style>';
+ const box=body=>'<section class="jwlab">'+body+'</section>';
+ if(!labRun){
+  h+=box('<small>'+(de?'DEUTSCH · A1 – C1':'ACADEMIC ENGLISH · IELTS 7.5+')+'</small><h1>'+labName()+'</h1>已练 '+items.filter(x=>x.due).length+' / '+items.length+'　待复习 '+due.length);
+  if(next.length)h+=B('labStart','推荐练习 · '+next.length+' 题','primary wide','next');
+  if(due.length)h+=B('labStart','只复习到期题','soft wide','due');
+  h+='<small>先复习错题，再学新题。答对后间隔 1、3、7、14、30 天复习。</small>';
+  for(const name of new Set(items.map(x=>x.q[1]))){
+   const group=items.filter(x=>x.q[1]===name);
+   h+=B('labStart','<b>'+(de?group[0].q[2]+'　':'')+name+'</b><span>已练 '+group.filter(x=>x.due).length+'/3 ›</span>','between soft wide',name);
+  }
+  return layout(h);
+ }
+ const r=labRun,q=r.list[r.i];
+ if(!q)return layout(h+box('<small>本轮完成</small><h1>答对 '+r.score+' / '+r.list.length+'</h1>本轮结果仅反映这些题目的表现。')+B('labOpen','返回专项','primary wide'));
+ h+=box('<small>'+q[1]+' · '+q[2]+'　'+(r.i+1)+' / '+r.list.length+'</small><p>'+(r.hidden?'先听朗读，再选择回应或答案。':esc(q[3]))+'</p>');
+ if(r.listen||r.done&&de)h+=B('labPlay',r.done?'跟读示范':'听题','soft')+B('labSlow','慢速','soft')+(r.hidden?B('labShow','看原文','soft'):'');
+ r.options.forEach((s,i)=>{
+  const mark=r.done?(s===q[4]?'✓ 正解　':i===r.pick?'× 你的选择　':''):'';
+  const btn=B('labPick',mark+esc(s),'soft wide jwchoice',i);
+  h+=r.done?btn.replace('<button','<button disabled'):btn;
+ });
+ if(r.done){
+  const x=items.find(a=>a.q===q);
+  h+=box('<b>'+(r.options[r.pick]===q[4]?'答对了':'再想一想')+'</b><p>'+esc(q[7])+'</p><small>'+(x.step?'下次复习 '+x.due:'今天可以重练')+'</small>')+B('labNext',r.i+1===r.list.length?'查看结果':'下一题','primary wide');
+ }
+ layout(h);
+}
+function labAction(k,v){
+ if(k==='labOpen'){labRun=null;return go('lab')}
+ if(k==='labStart'){
+  const p=labPlan(),xs=['next','due'].includes(v)?p[v]:p.items.filter(x=>x.q[1]===v);
+  labRun={list:xs.map(x=>x.q),i:0,score:0};
+ }
+ const r=labRun;
+ if(!r)return;
+ if(k==='labNext'&&r.done)r.i++;
+ const q=r.list[r.i];
+ if(!q)return lab();
+ if(k==='labNext'||k==='labStart'){
+  r.done=false;r.options=shuffle(q.slice(4,7));
+  r.hidden=r.listen=lang==='de'&&!q[3].includes('___')&&!/[一-龥]/.test(q[3]);
+ }
+ if(k==='labShow')r.hidden=false;
+ if(k==='labPlay'||k==='labSlow')return speak(r.done?(q[8]||(r.listen?q[3]+' ':'')+q[4]):q[3],lang,k==='labSlow'?.62:.9);
+ if(k==='labPick'&&!r.done){
+  r.done=true;r.hidden=false;r.pick=Number(v);
+  const ok=r.options[r.pick]===q[4];
+  if(ok)r.score++;
+  (state.labLog??=[]).push({uid:newUID(),id:q[0],ts:Date.now(),ok});
+  save();
+ }
+ lab();
+}
+
 state.version=1;home();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});

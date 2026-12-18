@@ -1,4 +1,4 @@
-const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'6187ac851f6a8e';
+const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'125d58df9c0c98';
 const files=["index.html", "study.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
