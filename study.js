@@ -1126,8 +1126,8 @@ dialog.innerHTML=`<style>
 <label><input type="checkbox" id="sync-auto" disabled> 本次自动同步双语</label>
 <p>首次手动同步后可开启。回到「今日」后每分钟检查一次，关闭网页后需重新登录。退出后本机进度仍可查看。</p>
 <hr><button class="primary" id="sync-career">核对并同步生涯</button>
-<label><input type="checkbox" id="sync-career-auto" disabled> 本次自动上传和合并生涯资料</label>
-<p>包括财务与健康。首次手动同步后可开启，联网返回今日时检查。关闭网页后需重新登录。</p>
+<label><input type="checkbox" id="sync-career-auto"> 本次自动上传和合并生涯资料</label>
+<p>包括财务与健康。可直接勾选，首次会先核对账号和记录。联网返回今日时检查。关闭网页后需重新登录。</p>
 <button id="sync-versions" class="soft">下载生涯历史版本</button>
 <button id="sync-out" class="soft">退出同步</button></section>
 <p role="status" id="sync-msg"></p>
@@ -1161,8 +1161,9 @@ function report(text){
  const badge=document.getElementById('sync-label')
  if(badge)badge.textContent=text
 }
+let careerReady=false
 function reset(){
- el("career-auto").disabled=true
+ careerReady=false
  auth=null;last=null;rev=0
  el('career-auto').checked=false;el('auto').checked=false;el('auto').disabled=true
  el('account').textContent=''
@@ -1309,7 +1310,15 @@ async function cvSync(auto=false){
  const remote=cwRead(row?row.payload:[])
  const {rows,conflicts}=cvMerge(local,remote,cwRead(JSON.parse(base??'[]')))
  cvGuard(raw,base,auto)
- if(!row&&!local.length)return report('暂无生涯记录')
+ if(!row&&!local.length){
+  if(auto)return
+  if(!confirm(auth.user.email+'\n两端暂无生涯记录。将本机与此账号关联，勾选后新增的成绩、财务、健康等记录将自动同步。继续？'))return
+  cvGuard(raw,base,auto)
+  localStorage.setItem(ownerKey,auth.user.id)
+  careerReady=true
+  report('核对完成 · 暂无生涯记录，可开启自动同步')
+  return true
+ }
  if(conflicts.length){
   if(auto)throw Error('生涯记录有冲突，已暂停自动同步。请手动同步。')
   if(!confirm(conflicts.length+' 条生涯记录有不同修改。先下载本机明文备份，再逐条选择。请勿上传备份至 GitHub。'))return
@@ -1333,8 +1342,24 @@ async function cvSync(auto=false){
  cvGuard(raw,base,auto)
  if(raw!==data)localStorage.setItem(cwKey,data)
  if(base!==data)localStorage.setItem(cvBase,data)
- el('career-auto').disabled=false
+ careerReady=true
  report('生涯同步完成 · 第 '+(ver+Number(push))+' 版 · '+rows.length+' 条')
+ return true
+}
+el('career-auto').onchange=()=>{
+ const box=el('career-auto')
+ if(!box.checked){report('生涯自动同步已关闭');return}
+ if(busy){box.checked=false;return}
+ if(careerReady){report('本次生涯自动同步已开启');return}
+ box.checked=false
+ box.disabled=true
+ run(async()=>{
+  report('正在核对生涯记录…')
+  if(await cvSync()){
+   box.checked=true
+   report('核对完成 · 本次生涯自动同步已开启')
+  }else report('未开启生涯自动同步')
+ }).finally(()=>{box.disabled=false})
 }
 el('career').onclick=()=>run(()=>cvSync())
 el('versions').onclick=()=>run(async()=>{
