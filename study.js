@@ -521,6 +521,7 @@ function learn(){
 
  let html='<h1>学习</h1>'+tabs()+'<section class="jwglass">'+jwLine('tab','词库','搜索与收藏','library')+jwLine('start','词汇复习',count+' 词','read')+'</section>';
  if(!de)html+=B('awMenu','学术英语 · 辨析与写作　›','primary wide');
+ if(de)html+=B('bcOpen','B 站德语跟课　›','primary wide');
  if(de)html+=B('dzOpen','德语实境课 · 听说与语法　›','primary wide');
  if(!de)html+=doors();
  html+=labEntry();
@@ -766,10 +767,13 @@ function valid(x){
 function showOffline(){
  let e=$('offline');if(e)e.textContent='仅保存在此设备 · 换设备前请备份';
 }
-function render(){({apple11,deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
+function render(){({bili13,apple11,deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
 function press(k,v){
+ if(k==='bcOpen'){bcStage=null;bcID=null;return go('bili13')}
+ if(k.startsWith('bc'))return bcAction(k,v);
+ if(tab==='bili13'&&k==='back')return go('learn');
  if(k.startsWith('ap'))return apAction(k,v);
  if(tab==='apple11'&&k==='back')return go('mine');
 
@@ -1289,7 +1293,7 @@ function knowledge(){
  $('jwFind').oninput=find;find()
 }
 function mine(){
- layout('<h1>我的</h1><section class="jwglass">'+jwLine('apOpen','Apple 联动','滴答清单、日历与快捷指令')+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十二阶段　12.1　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass">'+jwLine('apOpen','Apple 联动','滴答清单、日历与快捷指令')+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十三阶段　13.1　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}
@@ -1527,6 +1531,108 @@ function dzAction(k,v){
  deutsch9()
 }
 
+const bcKey='jw.bili.de.1',bcStages=['音标部分','A1','A2','B1','B2','德国概况'];
+const bcBase=[
+ ['p5',0,'第 5 讲 · 辅音 [p] 和 [b]',''],
+ ['109',1,'26.2 · Geburtstagsfeier · 语法 2','16:15'],
+ ['110',1,'26.3 · Geburtstagsfeier · 练习','22:21'],
+ ['111',1,'26.4 · Geburtstagsfeier · 课文与词汇','15:08'],
+ ['112',1,'26.5 · Geburtstagsfeier · 句型','17:42'],
+ ['113',1,'27.1 · Geburtstagsfeier中国 · 语法 1','16:32'],
+ ['114',1,'27.2 · Geburtstagsfeier中国 · 语法 2','14:53']
+];
+const bcPractice=[
+ ['补全单词 · 文件夹 die Ma__e','pp','die Mappe，复数 die Mappen。短元音后 pp 表示一个 [p] 音。'],
+ ['Ich lade ___ zum Geburtstag ein.（你）','dich','jemanden einladen 接第四格。'],
+ ['Wir ___ heute Geburtstag.（庆祝）','feiern','wir 搭配 feiern。'],
+ ['die Feier 的复数（不带冠词）','Feiern','die Feiern。复合词的最后一个名词决定性别。'],
+ ['Wann ___ die Party an?（开始）','fängt','anfangen 可分，第三人称单数变音。'],
+ ['Ich komme mit ___ Freundin.（我的）','meiner','mit 后用第三格，阴性为 meiner。'],
+ ['Wir gratulieren ___ zum Geburtstag.（你）','dir','jemandem gratulieren 接第三格。']
+];
+function bcURL(s){
+ try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&/^(?:b23\.tv|(?:[a-z0-9-]+\.)*bilibili\.com)$/.test(u.host)?u.href:''}catch{return ''}
+}
+function bcRead(){
+ const d=JSON.parse(localStorage.getItem(bcKey)||'{"extra":[],"lessons":{}}');
+ if(!Array.isArray(d.extra)||!d.lessons)throw Error('跟课记录异常');
+ return d
+}
+function bcPlan(){
+ try{
+  const d=bcRead(),r=bcBase.concat(d.extra).find(x=>x[0]===d.active);
+  if(!r)return '';
+  const x=d.lessons[r[0]]||{};
+  return x.done&&x.due>today()?'':(x.done?'复习':'听课')+' · '+bcStages[r[1]]+' '+r[2]
+ }catch{return ''}
+}
+let bcStage=null,bcID=null,bcRaw;
+function bili13(){
+ try{
+ bcRaw=localStorage.getItem(bcKey);
+ const d=bcRead(),all=bcBase.concat(d.extra),active=all.find(r=>r[0]===d.active);
+ if(bcStage===null)bcStage=active?.[1]??0;
+ const rows=all.filter(r=>r[1]===bcStage),r=rows.find(x=>x[0]===bcID)||rows[0];
+ bcID=r?.[0];
+ const due=all.filter(a=>d.lessons[a[0]]?.due<=today());
+ let h='<h1>德语跟课</h1><small>B 站课堂 · 仅本机保存，独立于双语同步。仅统计已录入课时，观看后手动确认。</small>';
+ h+='<section class="jwglass stack"><b>已看 '+all.filter(a=>d.lessons[a[0]]?.done).length+' / '+all.length+' 讲　·　待复习 '+due.length+'</b>'+
+ (active?jwLine('bcPick','当前 · '+active[2],bcStages[active[1]],active[0]):'<small>尚未指定当前课。请选择实际在学的一讲。</small>')+
+ due.map(a=>jwLine('bcPick','复习 · '+a[2],d.lessons[a[0]].due,a[0])).join('')+'</section>';
+ h+='<label>章节<select id="bcStage">'+bcStages.map((s,i)=>'<option value="'+i+'" '+(i===bcStage?'selected':'')+'>'+s+'</option>').join('')+'</select></label>';
+ if(r){
+ const x=d.lessons[bcID]||{},url=bcURL(x.url||d.url),q=bcPractice[bcBase.indexOf(r)];
+ h+='<label>已录入课时<select id="bcLesson">'+rows.map(a=>'<option value="'+a[0]+'" '+(a===r?'selected':'')+'>'+(d.lessons[a[0]]?.done?'✓ ':'')+(a[1]===1&&bcBase.includes(a)?a[0]+'　':'')+esc(a[2])+'</option>').join('')+'</select></label>'+
+ '<section class="jwglass stack"><b>'+esc(r[2])+'</b><small>'+(r[3]||'时长未录入')+(x.done?' · 已看 · 下次复习 '+x.due:' · 未标记看完')+'</small>'+
+ (url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">在 B 站打开课程 ↗</a>':'<small>可在下方绑定 B 站分享链接。</small>')+
+ B('bcActive',d.active===bcID?'已设为当前课':'设为当前课并加入每日计划','soft wide')+
+ '<label>停在何处<input id="bcPos" maxlength="60" placeholder="如 08:15" value="'+esc(x.pos||'')+'"></label><label>课堂笔记与语法<textarea id="bcNote" rows="3" maxlength="8000">'+esc(x.note||'')+'</textarea></label><label>随课词汇 · 冠词、复数或变位<textarea id="bcWords" rows="2" maxlength="4000">'+esc(x.words||'')+'</textarea></label>'+
+ '<details><summary>绑定 B 站链接</summary><label>整门课<input id="bcLink" type="url" value="'+esc(d.url||'')+'"></label><label>本讲优先<input id="bcOne" type="url" value="'+esc(x.url||'')+'"></label></details>'+
+ B('bcSave','保存记录','soft wide')+(x.done?B('bcUndo','撤销看完','soft wide')+B('bcAgain','还需复习 · 明天','soft wide')+B('bcKnow','已掌握 · 延长间隔','primary wide'):B('bcDone','看完本讲 · 明天复习','primary wide'))+'</section>';
+ if(q)h+='<section class="jwglass stack"><b>随课自测 · 原创补充</b><label>'+q[0]+'<input autocomplete="off" id="bcAnswer"></label>'+B('bcCheck','核对答案','soft wide')+'<p role="status" id="bcResult"></p></section>'
+ }else h+='<p>本章暂无已核实课时，可按目录补录。</p>';
+ h+='<section class="jwglass stack"><label>补录到'+bcStages[bcStage]+'<input id="bcTitle" maxlength="120" placeholder="讲次与标题"></label>'+B('bcAdd','添加课时','soft wide')+B('bcExport','下载本机跟课备份','soft wide')+'</section>';
+ layout(h);
+ $('bcStage').onchange=e=>bcAction('bcStage',e.target.value);
+ if(r)$('bcLesson').onchange=e=>bcAction('bcPick',e.target.value);
+ for(const id of ['bcPos','bcNote','bcWords','bcLink','bcOne'])if($(id))$(id).onchange=()=>bcAction('bcAuto')
+ }catch{layout('<p>跟课数据无法读取，原记录已保留。</p>')}
+}
+function bcAction(k,v){
+ try{
+ if(localStorage.getItem(bcKey)!==bcRaw)throw Error('其他页面已修改，请重新打开跟课页');
+ const d=bcRead(),all=bcBase.concat(d.extra);
+ if(k==='bcCheck'){
+ const q=bcPractice[bcBase.findIndex(a=>a[0]===bcID)];
+ $('bcResult').textContent=($('bcAnswer').value.trim().normalize()===q[1]?'正确。':'答案为 '+q[1]+'。')+q[2];return
+ }
+ if(k==='bcExport')return download('Deutsch-'+today()+'.json',JSON.stringify(d,null,2),'application/json');
+ if(k==='bcStage'){bcStage=+v;bcID=null;return bili13()}
+ if(k==='bcPick'){bcID=v;bcStage=all.find(a=>a[0]===v)[1];return bili13()}
+ if(k==='bcAdd'){
+ const t=$('bcTitle').value.trim();
+ if(!t||all.some(a=>a[1]===bcStage&&a[2]===t))throw Error('请填写本章不重复的标题');
+ const id=newUID();d.extra.push([id,bcStage,t,''])
+ }else{
+ const x=d.lessons[bcID]??={};
+ x.pos=$('bcPos').value;x.note=$('bcNote').value;x.words=$('bcWords').value;
+ const link=$('bcLink').value.trim(),one=$('bcOne').value.trim();
+ if((link&&!bcURL(link))||(one&&!bcURL(one)))throw Error('未保存，请使用 B 站 HTTPS 链接');
+ x.url=one;d.url=link;
+ if(k==='bcActive')d.active=bcID;
+ if(k==='bcDone'||k==='bcAgain'||k==='bcKnow'){
+ x.done=true;x.step=k==='bcKnow'?Math.min(4,(x.step||0)+1):0;
+ x.due=offset(today(),[1,3,7,14,30][x.step])
+ }
+ if(k==='bcUndo'){x.done=false;delete x.due;x.step=0}
+ }
+ const raw=JSON.stringify(d);localStorage.setItem(bcKey,raw);bcRaw=raw;
+ if(k==='bcAuto')return;
+ if(k==='bcAdd')bcID=d.extra.at(-1)[0];
+ bili13();toast('已保存到本机')
+ }catch(e){toast(e.name==='Error'?e.message:'保存失败，请检查本机空间')}
+}
+
 // Device-local transfer ledger. Never infer delivery from clipboard success.
 const ddKey='jw.dida.v1';
 function ddRead(){
@@ -1540,7 +1646,9 @@ function ddItems(rows,log){
  for(const l of ['en','de']){
   const q=queue(l),id='S-'+day+'-'+l;
   const n=Math.min(q.now.length,Math.max(0,Math.ceil((l==='en'?20:10)*scale*(urgent?.5:1))-q.done));
-  if(n&&!log[id]?.done)items.push({id,title:day+' '+(l==='en'?'英语':'德语')+' · 学习 '+n+' 词，优先复习 '+Math.min(n,q.due.length)+' 词',study:true})
+  const course=l==='de'?bcPlan():'';
+  if(course&&!log[id]?.done)items.push({id,title:day+' 德语 · '+course+(n?'，学习 '+n+' 词':''),study:true});
+  else if(n&&!log[id]?.done)items.push({id,title:day+' '+(l==='en'?'英语':'德语')+' · 学习 '+n+' 词，优先复习 '+Math.min(n,q.due.length)+' 词',study:true})
  }
  for(const x of apTasks(rows)){
   if($('ddRange').value==='today'&&(!x.date||x.date>day))continue;
@@ -1639,7 +1747,7 @@ function apICS(rows,from,to,term,alarm,minutes){
 function apTasks(rows){return rows.filter(x=>apKinds.includes(x.kind)&&!x.done&&(x.kind!=='课程'||x.date)).sort((a,b)=>(a.date||'z').localeCompare(b.date||'z'))}
 function apPlan(rows){
  const items=apTasks(rows).filter(x=>x.date&&x.date<=today());
- return [today()+' · 今日计划',...['en','de'].map(l=>label(l)+' · 待学 '+queue(l).now.length+' 词，已学 '+queue(l).done+' 词'),...items.map(x=>x.date+' '+x.kind+' · '+x.title),'睡前复盘 · 今天完成了什么？明天先做什么？'].join('\n')
+ return [today()+' · 今日计划',...['en','de'].map(l=>label(l)+' · 待学 '+queue(l).now.length+' 词，已学 '+queue(l).done+' 词'),...(bcPlan()?[bcPlan()]:[]),...items.map(x=>x.date+' '+x.kind+' · '+x.title),'睡前复盘 · 今天完成了什么？明天先做什么？'].join('\n')
 }
 let apSection='',apSnapshot=null;
 function apple11(){
@@ -1724,6 +1832,7 @@ function apAction(k,v){
  }catch(e){toast(e.name==='Error'?e.message:'保存失败，请检查本机空间')}
 }
 function apRoute(){
+ if(location.hash==='#jw-bili'){history.replaceState(null,'',location.pathname+location.search);jwFrom='learn';return press('bcOpen','')}
  const cv=location.hash.match(/^#jw-resume=([a-z0-9-]+[.]github[.]io\/[a-zA-Z0-9_-]+\/)$/);
  if(cv){
   history.replaceState(null,'',location.pathname+location.search);

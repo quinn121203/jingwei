@@ -1,9 +1,9 @@
-const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'verified-70ab5b5835fcd8';
+const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'verified-fbe74f37c236f0';
 const files=["index.html", "study.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
-const hashes={"index.html": "8cfdaf9cbaf3db68987d4019f890e5648034bc921ee72983a0a7bc05892efa3d", "study.js": "7620ea77e76d7011767b0e34185fb671e9c2077c21f2721fa93d913838dd274e", "icon-180.png": "32d7fdae57b01ec1151b283a6f9d7d69e83f4f0977b1b92f798402fa5a9bbc8d", "icon-192.png": "79bb0e0a66f4c2c74189dc082cc9014220655dbe247102c8b0cb5c75f311c988", "icon-512.png": "7545e14e1f334be1750c2f8d0e818646db2152473d7b7e03f468092e3b69de01", "manifest.webmanifest": "2d8d38364949f9da90425ea0341e5e862585d791bd11728dcb13d434d64201b7"};
+const hashes={"index.html": "8cfdaf9cbaf3db68987d4019f890e5648034bc921ee72983a0a7bc05892efa3d", "study.js": "4eb29f1e7d814993796c86beb9a0f5edf7bbd985168dd1bcfd466e2782873bb3", "icon-180.png": "32d7fdae57b01ec1151b283a6f9d7d69e83f4f0977b1b92f798402fa5a9bbc8d", "icon-192.png": "79bb0e0a66f4c2c74189dc082cc9014220655dbe247102c8b0cb5c75f311c988", "icon-512.png": "7545e14e1f334be1750c2f8d0e818646db2152473d7b7e03f468092e3b69de01", "manifest.webmanifest": "2d8d38364949f9da90425ea0341e5e862585d791bd11728dcb13d434d64201b7"};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const entries=await Promise.all(files.map(async f=>{
-  const r=await fetch(f+'?build=70ab5b5835fcd8',{cache:'no-store'});
+  const r=await fetch(f+'?build=fbe74f37c236f0',{cache:'no-store'});
   if(!r.ok)throw Error(f);
   const bytes=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer());
   const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
