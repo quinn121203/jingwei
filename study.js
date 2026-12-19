@@ -1289,7 +1289,7 @@ function knowledge(){
  $('jwFind').oninput=find;find()
 }
 function mine(){
- layout('<h1>我的</h1><section class="jwglass">'+jwLine('apOpen','Apple 联动','日历与快捷指令')+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十一阶段　11.1　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass">'+jwLine('apOpen','Apple 联动','滴答清单、日历与快捷指令')+jwSync()+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · 第十二阶段　12.1　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}
@@ -1527,6 +1527,68 @@ function dzAction(k,v){
  deutsch9()
 }
 
+// Device-local transfer ledger. Never infer delivery from clipboard success.
+const ddKey='jw.dida.v1';
+function ddRead(){
+ const x=JSON.parse(localStorage.getItem(ddKey)||'{}');
+ if(!x||Array.isArray(x)||typeof x!=='object')throw Error('无法读取滴答记录');
+ return x
+}
+function ddItems(rows,log){
+ const day=today(),urgent=apTasks(rows).some(x=>x.date&&x.date<=day);
+ const scale=Number($('ddScale').value),items=[];
+ for(const l of ['en','de']){
+  const q=queue(l),id='S-'+day+'-'+l;
+  const n=Math.min(q.now.length,Math.max(0,Math.ceil((l==='en'?20:10)*scale*(urgent?.5:1))-q.done));
+  if(n&&!log[id]?.done)items.push({id,title:day+' '+(l==='en'?'英语':'德语')+' · 学习 '+n+' 词，优先复习 '+Math.min(n,q.due.length)+' 词',study:true})
+ }
+ for(const x of apTasks(rows)){
+  if($('ddRange').value==='today'&&(!x.date||x.date>day))continue;
+  items.push({id:x.id,title:(x.date||'无日期')+' '+(x.kind==='课程'?'考试':x.kind)+' · '+x.title.replace(/[\r\n\u2028\u2029]+/g,' ')})
+ }
+ return items
+}
+function ddPanel(){
+ return '<div class="stack" id="ddPanel"><b>滴答清单 · 批量导出</b><small>学习目标随待学量和今日已学量调整。有到期生涯任务时目标减半。勾选仅记录计划完成，不改变词汇评分。</small>'+
+ '<label>今日精力<select id="ddScale"><option value="0.5">轻量</option><option value="1" selected>常规</option><option value="1.5">充足</option></select></label>'+
+ '<label>生涯范围<select id="ddRange"><option value="today">今天及逾期</option><option value="all">全部未完成</option></select></label>'+
+ '<div id="ddRows"></div><textarea readonly id="ddOut" rows="4" aria-label="滴答任务预览"></textarea>'+
+ B('apCopy','复制所选任务','primary wide','ddOut')+
+ '<small>运行滴答导入快捷指令，核实成功后再标记。标记仅本机有效，其他设备和重复运行快捷指令仍可能重复创建。日期为文字。</small>'+
+ B('apSent','标记所选已导入','soft wide')+'<small id="ddInfo" role="status"></small></div>'
+}
+function ddRefresh(){
+ try{
+ const log=ddRead(),items=ddItems(jwLocal(),log),box=$('ddRows');
+ box.items=items;box.day=today();
+ box.innerHTML=items.map((x,i)=>'<label style="display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere"><input style="width:24px;height:24px;flex:none" type="checkbox" value="'+i+'" '+(x.study&&!log[x.id]?'checked':'')+'><span>'+esc(x.title)+(log[x.id]?' · 已标记，勾选可重导':'')+'</span></label>').join('')||'<p>当前范围无待导出任务</p>';
+ box.onchange=ddSelect;
+ $('ddScale').onchange=$('ddRange').onchange=ddRefresh;
+ ddSelect();
+ $('ddInfo').textContent='本机今日已回传学习计划 '+['en','de'].filter(l=>log['S-'+today()+'-'+l]?.done).length+' 项'
+ }catch(e){$('ddInfo').textContent='无法读取本机导出记录，请检查存储'}
+}
+function ddSelect(){
+ const box=$('ddRows');
+ box.selected=Array.from(box.querySelectorAll('input:checked'),el=>box.items[Number(el.value)]);
+ $('ddOut').value=box.selected.map(x=>'[JW:'+x.id+'] '+x.title).join('\n');
+ for(const b of $('ddPanel').querySelectorAll('button'))b.disabled=!box.selected.length
+}
+function ddMark(){
+ const box=$('ddRows'),log=ddRead();
+ if(box.day!==today())return ddRefresh();
+ for(const x of box.selected)if(!log[x.id])log[x.id]={sent:today()};
+ localStorage.setItem(ddKey,JSON.stringify(log));ddRefresh();toast('已标记，可手动重新勾选')
+}
+function ddMatch(){
+ const log=ddRead(),ids=new Set();
+ for(const line of $('apDone').value.split(/\r?\n/)){
+  const id=line.trim().match(/^\[JW:(S-\d{4}-\d\d-\d\d-(?:en|de))\]/)?.[1];
+  if(id&&log[id]?.sent&&!log[id].done)ids.add(id)
+ }
+ return [...ids]
+}
+
 const apCVKey='jw.resume.url',apKinds=['课程','推免','德国留学','科研项目'];
 function apURL(s){
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
@@ -1594,10 +1656,10 @@ function apple11(){
  h+=box('review','睡前复盘','<textarea id="apReview" rows="5" maxlength="5000" placeholder="今天完成了什么？遇到的困难？明天第一件事？"></textarea>'+B('apRecord','保存复盘','primary wide','review'));
  h+='<small>灵感与复盘写入「生涯 → 日复盘」，开启生涯同步后会随记录上传。</small>';
  h+=box('calendar','日历 · 课程、考试与截止日','<label>开始日期<input id="apFrom" type="date" value="'+today()+'"></label><label>结束日期（含当天）<input id="apTo" type="date" value="'+offset(today(),29)+'"></label><label>另加周课表<select id="apTerm"><option value="-1">只导出各学期考试和任务</option>'+terms.map((v,i)=>'<option value="'+i+'">'+esc(v||'未分学期')+'</option>').join('')+'</select></label><label>有时间的考试时长（分钟）<input type="number" id="apMinutes" value="120" min="1" max="1440"></label><label>课程和定时考试提醒<select id="apAlarm"><option value="0">无</option><option value="15">提前 15 分钟</option><option value="30">提前 30 分钟</option><option value="60">提前 1 小时</option></select></label><small>按导入设备本地钟点。周课表按所选日期每周重复，不排除假期。已完成项不导出。重复导入可能产生重复日程。</small>'+B('apPreview','预览日程','soft wide')+'<div id="apEvents" role="status"></div>');
- h+=box('tasks','提醒事项 · 手动或快捷指令辅助','<small>每行一条，保留 [JW:编号] 方便回传。日期仅为文字，提醒时间需另设。只复制到私人清单。</small>'+area('apList',list)+'<b>回传已完成任务</b><small>粘贴已完成的标题，每行一条。核对后才会写入。</small><textarea rows="4" id="apDone"></textarea>'+B('apMatch','核对已完成项','soft wide')+'<div id="apMatches"></div>');
+ h+=box('tasks','滴答清单与提醒事项 · 任务回传',ddPanel()+'<details><summary>原提醒事项导出</summary><small>每行一条，保留 [JW:编号] 方便回传。日期仅为文字，提醒时间需另设。只复制到私人清单。</small>'+area('apList',list)+'</details><b>回传已完成任务</b><small>粘贴已完成的标题，每行一条。学习计划需先在本机标记已导入。核对后才会写入。</small><textarea rows="4" id="apDone"></textarea>'+B('apMatch','核对已完成项','soft wide')+'<div id="apMatches"></div>');
  h+=box('links','快捷指令与手表','<p>快捷指令中添加「打开 URL」，使用下面的入口。可用时间自动化打开计划和复盘。Apple Watch 请在 iPhone 的 Watch 设置里开启日历和提醒事项通知镜像。</p>'+['plan','idea','review','tasks'].map((v,i)=>'<label>'+['每日计划','灵感','睡前复盘','完成回传'][i]+'<input readonly id="apLink'+i+'" value="'+esc(location.href.split(/[?#]/)[0]+'#jw-'+v)+'"></label>'+B('apCopy','复制入口','soft', 'apLink'+i)).join(''));
  h+='<p role="status" id="apStatus"></p>';
- layout(h);
+ layout(h);ddRefresh();
  $('apTerm').onchange=()=>{$('apEvents').textContent=''};
  for(const id of ['apFrom','apTo','apMinutes','apAlarm'])$(id).oninput=()=>{$('apEvents').textContent=''};
  $('apDone').oninput=()=>{$('apMatches').textContent=''};
@@ -1610,6 +1672,7 @@ function apAction(k,v){
    const url=apURL($('apURL').value.trim());if(!url)return toast('请输入有效的 HTTPS 地址');
    localStorage.setItem(apCVKey,url);career();return toast('简历链接已保存到本机')
   }
+  if(k==='apCopy'&&v==='ddOut'&&($('ddRows').day!==today()||JSON.stringify(jwLocal())!==apSnapshot))throw Error('计划已变化，请重新打开');
   if(k==='apCopy'){
    const el=$(v);el.select();
    if(!navigator.clipboard)return toast('已选中文本，请手动复制');
@@ -1617,6 +1680,7 @@ function apAction(k,v){
   }
   const rows=jwLocal();
   if(!rows||JSON.stringify(rows)!==apSnapshot)throw Error('记录已更新，请重新打开 Apple 联动');
+  if(k==='apSent')return ddMark();
   if(k==='apPreview'||k==='apDownload'){
    const minutes=Number($('apMinutes').value);
    if(!Number.isInteger(minutes)||minutes<1||minutes>1440)throw Error('考试时长须为 1 至 1440 分钟');
@@ -1633,16 +1697,27 @@ function apAction(k,v){
   }else if(k==='apMatch'||k==='apComplete'){
    const ids=new Set($('apDone').value.split(/\r?\n/).map(x=>x.trim().match(/^\[JW:([0-9-]+)\]/)?.[1]).filter(Boolean));
    const hits=apTasks(rows).filter(x=>ids.has(x.id));
-   if(!hits.length){$('apMatches').textContent='没有匹配的未完成项';return}
+   const study=ddMatch(),count=hits.length+study.length,preview=$('apMatches');
+   const sig=JSON.stringify([hits.map(x=>x.id),study]);
+   if(!count){preview.textContent='没有匹配的未完成项，请检查编号、导入标记或重复回传';return}
    if(k==='apMatch'){
-    $('apMatches').innerHTML=hits.map(x=>'<p>'+esc(x.kind+' · '+x.title+' '+x.date)+'</p>').join('')+B('apComplete','确认完成 '+hits.length+' 项','primary wide');return
+    preview.sig=sig;
+    preview.innerHTML=hits.map(x=>'<p>'+esc(x.kind+' · '+x.title+' '+x.date)+'</p>').join('')+study.map(id=>'<p>'+id.slice(2,12)+(id.endsWith('en')?' 英语':' 德语')+' · 完成计划</p>').join('')+'<small>仅写入以上项目，其他编号忽略。</small>'+B('apComplete','确认完成 '+count+' 项','primary wide');return
+   }
+   if(sig!==preview.sig)throw Error('任务已变化，请重新核对');
+   if(study.length){
+    const log=ddRead();
+    for(const id of study)log[id].done=today();
+    localStorage.setItem(ddKey,JSON.stringify(log));ddRefresh();
+    if(!hits.length){preview.textContent='学习计划已回传至本机';$('apDone').value='';return}
+    preview.textContent='学习计划已保存，生涯任务请重新核对';
    }
    changed=rows.map(x=>hits.includes(x)?{...x,done:true}:x)
   }else return;
   const raw=localStorage.getItem(cwKey);
   if(JSON.stringify(JSON.parse(raw??'[]'))!==apSnapshot)throw Error('本机已变化，请重新打开');
   localStorage.setItem(cwKey,JSON.stringify(cwRead(changed)));
-  apSnapshot=JSON.stringify(changed);
+  apSnapshot=JSON.stringify(changed);ddRefresh();
   if(k==='apRecord')$(v==='idea'?'apIdea':'apReview').value='';
   else{$('apList').value=$('apList').value.split('\n').filter(line=>apTasks(changed).some(x=>line.startsWith('[JW:'+x.id+']'))).join('\n');$('apDone').value='';$('apMatches').textContent='已回传至本机';$('apEvents').textContent='';$('apPlan').value=apPlan(changed)}
   toast('已保存到本机生涯')
