@@ -38,6 +38,35 @@ SOFTWARE.
 */
 const themes32=['政治','政治','文学','文学','','','教育','政治','政治','社会','社会','科学','文学','政治']
 let query32='',from32='learn',pick32=''
+document.addEventListener('change',e=>{
+ if(e.target.matches('.g33 select')){
+ rPut('goal33',Number(e.target.value))
+ e.target.closest('.g33').outerHTML=goal33()
+ }
+})
+function goal33(){
+ const goal=rGet('goal33',800),n=rList().reduce((s,id)=>{let x=rGet(id,{});return s+(x.done&&x.date===today()?rStats(id)[0]:0)},0)
+ return '<section class="g33"><div class="between"><b>今日阅读　'+n+' 词</b><label>目标 <select aria-label="每日阅读目标">'+[500,800,1200,2000,3000].map(x=>'<option '+(goal===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label></div>'+progress(n,goal)+'<small>'+(n>=goal?'今日已达标':'还差 '+(goal-n)+' 词')+' · 按读完的篇目计，同日每篇只计一次</small></section>'
+}
+function cover33(){
+ const {status}=statuses32(),a=rTokens(rText(rLongID).join(' ')),n=a.filter(w=>['已认识','复习达标'].includes(status(w))).length
+ const old=[...new Set(a.filter(w=>status(w)==='待复习'))]
+ let links=[]
+ if(old.length)for(const id of rList()){
+ if(id===rLongID)continue
+ let set=new Set(rTokens(rText(id).join(' '))),match=old.filter(w=>set.has(w))
+ if(match.length)links.push({id,match})}
+ links.sort((a,b)=>b.match.length-a.match.length)
+ return '<details class="c33"><summary>本篇熟词覆盖 '+(100*n/a.length).toFixed(1)+'%　·　待复习 '+old.length+' 词</summary><p>已认识或复习达标的词共出现 '+n+' 次，全文 '+a.length+' 词。未标记的词暂不计入熟词。</p>'+ (links.length?'<b>换篇文章再遇见</b>'+links.slice(0,3).map(({id,match})=>'<div>'+B('rOpen',rTitle(id)+' ↗','plain',id)+' '+esc(match.slice(0,4).join(' · '))+'</div>').join(''):'<small>本篇待复习词在其他文章出现时，会在这里推荐原文。</small>')+'</details>'
+}
+function guide33(t){
+ let hints={although:'让步',though:'让步',because:'原因',whereas:'对照',unless:'例外条件',if:'条件',which:'关系或疑问',who:'人物或疑问',when:'时间或疑问',while:'时间或对照',but:'转折',therefore:'推论',however:'转折'}
+ let sentences=t.split(/(?<=[.!?])\s+/).sort((a,b)=>b.length-a.length),s=sentences[0]
+ let chunks=s.split(/(?<=[,;:—])\s+|\s+(?=(?:although|because|whereas|unless|which|who|while|but)\b)/i)
+ let notes=[...new Set(rTokens(s).filter(w=>Object.hasOwn(hints,w)))].map(w=>w+' · '+hints[w])
+ return '<details class="c33"><summary>段落精读　/　'+rTokens(t).length+' 词</summary><b>长句分读</b><ol>'+chunks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p>'+ (notes.join('　')||'先找主语与谓语，再读修饰成分。')+'</p><small>按标点与连接词提示停顿，词义需结合上下文。</small><p>'+ (t.match(/[\s\S]{1,1200}(?:\s|$)|[\s\S]{1,1200}/g)||[]).map((part,i)=>'<a target="_blank" rel="noopener noreferrer" href="https://translate.google.com/?sl=en&amp;tl=zh-CN&amp;op=translate&amp;text='+encodeURIComponent(part)+'">在线翻译'+(t.length>1200?' · '+(i+1):'')+' ↗</a>').join('　')+'</p><small>点击后将该段原文发送至 Google 翻译。</small></details>'
+}
+
 function statuses32(){
  const known=new Set(rGet('known32',[])),saved=new Set(rSaved().map(x=>x.slice(3).toLowerCase())),passes=new Map()
  for(const e of state.log.filter(x=>x.id.startsWith('en:')).sort((a,b)=>a.ts-b.ts)){
@@ -57,7 +86,7 @@ function shelf32(){
  const panel=document.createElement('section')
  panel.className='ledger32'
  panel.innerHTML='<small>ENGLISH　 /　 '+read.length+' OF '+ids.length+'</small><div>'+[['阅读覆盖',seen.size],['已认识',count('已认识')],['待复习',count('待复习')],['复习达标',count('复习达标')]].map(([t,n])=>'<span><b>'+n+'</b>'+t+'</span>').join('')+'</div><details><summary>统计规则</summary>只统计已读完篇目的去重词形。复习达标指最近一次「吃力」或「再学」之后，在至少三个不同日期评为「记得」或「轻松」。其次统计手动标记认识的词，再统计生词本中的其余词。未标记的词仅计入覆盖量。阅读与标记保存在本机。</details>'
- const hint=document.querySelector('#main .hint');hint.before(panel)
+ const hint=document.querySelector('#main .hint');hint.before(panel);panel.insertAdjacentHTML('beforebegin',goal33())
  hint.insertAdjacentHTML('beforebegin','<div class="filters32">'+['全部','政治','教育','社会','文学','科学'].map(t=>'<button>'+t+'</button>').join('')+'</div>')
  const books=[...document.querySelectorAll('#main details.jwglass')]
  let select=t=>{let first=true;books.forEach((b,j)=>{let i=+ids[j*12].split('-')[0];b.hidden=t!=='全部'&&themes32[i]!==t;b.open=t==='全部'?i===+rPick().split('-')[0]:first&&!b.hidden;if(!b.hidden)first=false})
@@ -70,6 +99,7 @@ function mark32(arr,value){
  return rPut('known32',[...set])
 }
 function decorate32(){
+ if($('cover33'))$('cover33').innerHTML=cover33()
  const {status}=statuses32()
  for(let el of document.querySelectorAll('.rprose .rw'))el.dataset.level=status(el.textContent.toLowerCase())
 }
@@ -162,8 +192,8 @@ go('rRead')
 }
 function rRead(){
 let b=rBook(rLongID),st=rGet(rLongID,{}),end=rPage===rGroups.length-1
-layout('<div class="between"><b>'+rTitle(rLongID)+'</b>'+B('rFreq','本篇词表','plain')+'</div>'+progress(rPage+1,rGroups.length)+'<div class="between"><small>'+b[2]+'　·　'+(rPage+1)+' / '+rGroups.length+'</small>'+B('rSaved','生词本 '+rSaved().length,'plain')+'</div><article class="rprose" lang="'+lang+'">'+rGroups[rPage].map(p=>'<p>'+esc(p).replace(/[a-zäöüß]+/gi,w=>'<span class="rw" tabindex="0" role="button">'+w+'</span>')+'</p>').join('')+'</article><div class="between">'+(rPage?B('rPrev','← 上页','soft'):'<small>轻点单词查义</small>')+B('rNext',end?'完成本篇 ✓':'下一页 →','rbtn')+'</div><small>阅读页码与生词本分组仅存本机。加入的词卡进入原词库。</small>')
-if(lang==='en'){decorate32()}
+layout('<div class="between"><b>'+rTitle(rLongID)+'</b>'+B('rFreq','本篇词表','plain')+'</div>'+progress(rPage+1,rGroups.length)+'<div class="between"><small>'+b[2]+'　·　'+(rPage+1)+' / '+rGroups.length+'</small>'+B('rSaved','生词本 '+rSaved().length,'plain')+'</div><article class="rprose" lang="'+lang+'">'+rGroups[rPage].map(p=>'<p>'+esc(p).replace(/[a-zäöüß]+/gi,w=>'<span class="rw" tabindex="0" role="button">'+w+'</span>')+'</p>'+(lang==='en'?guide33(p):'')).join('')+'</article><div class="between">'+(rPage?B('rPrev','← 上页','soft'):'<small>轻点单词查义</small>')+B('rNext',end?'完成本篇 ✓':'下一页 →','rbtn')+'</div><small>阅读页码与生词本分组仅存本机。加入的词卡进入原词库。</small>')
+if(lang==='en'){document.querySelector('.rprose').insertAdjacentHTML('beforebegin',goal33()+'<div id="cover33"></div>');decorate32()}
 }
 function rSavedPage(){
 let a=rSaved()
@@ -761,13 +791,47 @@ if(tab==='knowledge'){
 }
 
 let aSel=-1
+const paths35=[
+[0,'高中档案','塘栖中学',['整理作文省奖证书的脱敏副本','选一篇高中作品，补充写作背景']],
+[1,'转专业','思想政治教育（师范）申请准备',['查宁大当年转专业通知，记录申请窗口与来源','对照接收学院要求，列出资格与待确认事项','比较小学教育与思政培养方案，标注待认定学分','用校园人文关怀案例准备两分钟转专业陈述']],
+[1,'大一','专业探索',['整理本学期成绩与课程大纲','整理产教融合汇报中的个人贡献','约一次专业咨询，记录三个问题']],
+[1,'大二','研究方法',['比较两篇教育政策论文的研究方法','完成一篇政治学英文原著精读笔记','从校园观察中提出可调查的问题']],
+[1,'大三','研究与申请准备',['与老师讨论研究问题和数据来源','核对本校推免细则与备选统考科目','整理课程成果、写作样本和语言记录']],
+[1,'大四','毕业与衔接',['确定毕业论文的研究范围','按院校通知复核申请材料和日期','整理答辩反馈与后续阅读计划']],
+[2,'硕士意向','浙江大学 · 公共管理学院',['查当年专业目录，核对方向与招生方式','比较推免和统考的时间线及材料','精读一篇意向方向的论文，写出研究问题','更新学术简历与个人陈述']],
+[3,'博士规划','德国 · 院校待选',['完成一讲德语课并记录易错词','比较个人博士与结构化博士项目','查候选项目的工作语言、经费与申请要求','起草研究计划，梳理潜在导师的相关论文']]
+]
+let stage35=1
+function roadmap35(i){
+ const el=$('path35'),rows=jwLocal()
+ if(!el||!rows)return
+ if(i>=0&&paths35[stage35][0]!==i)stage35=paths35.findIndex(x=>x[0]===i)
+ const [place,title,subtitle,steps]=paths35[stage35]
+ const task=(a,b)=>rows.find(x=>x.kind==='日程'&&x.path35===a+'-'+b)
+ const count=a=>paths35[a][3].filter((_,b)=>task(a,b)?.done).length
+ const n=count(stage35)
+ el.innerHTML='<div class="between"><small>STUDY PLAN　/　学业路径</small><b>'+n+' / '+steps.length+' 已完成</b></div><div class="tabs35">'+paths35.map((x,a)=>'<button data-stage="'+a+'" aria-pressed="'+(a===stage35)+'">'+x[1]+(count(a)===x[3].length?' ✓':'')+'</button>').join('')+'</div><h2>'+subtitle+'</h2>'+(stage35===1?B('gpa36','大一下申请 · GPA ≥ 3.5 测算','primary wide'):'')+progress(n,steps.length)+'<small>建议清单 · 任选一项安排日期，完成后在此同步。申请条件以当年公告为准。</small>'+steps.map((s,b)=>{
+ let id=stage35+'-'+b,x=task(stage35,b)
+ return '<div class="row35"><span>'+String(b+1).padStart(2,'0')+'</span><div>'+esc(x?.title||s)+(x?'<br><small>'+esc(x.date)+(x.done?' · 已完成':x.date<today()?' · 已逾期':' · 待完成')+'</small>':'')+'</div>'+B('pathEdit',x?'编辑':'安排','soft',id)+(x?B('pathCheck',x.done?'撤销':'完成','plain',id):'')+'</div>'
+ }).join('')+(place===3?B('bcOpen','打开德语跟课 ↗','soft'):place===1&&stage35===3?B('pathEN','英语原著 ↗','soft'):'')
+ el.querySelectorAll('[data-stage]').forEach(btn=>btn.onclick=()=>{stage35=+btn.dataset.stage;document.querySelector('[data-stop="'+paths35[stage35][0]+'"]').click();$('path35').querySelector('[aria-pressed=true]').focus({preventScroll:true})})
+}
+function plan35(k,v){
+ if(k==='pathEN'){lang=state.lang='en';save();return go('rShelf')}
+ const rows=jwLocal();if(!rows)return toast('无法读取日程')
+ const x=rows.find(y=>y.kind==='日程'&&y.path35===v)
+ snapshot31=JSON.stringify(rows)
+ if(k==='pathCheck'){if(x)action31('p31check',x.id);return roadmap35(aSel)}
+ action31(x?'p31edit':'p31new',x?.id||'',v)
+}
+
 function atlas(){
  const stops=[
  ['杭州','塘栖中学','高中毕业',120.19,30.48,'在杭州完成高中阶段的学习。','个人档案','tab','mine'],
  ['宁波','宁波大学','本科在读',121.56,29.89,'小学教育（师范） · 准备申请转入思想政治教育（师范）。','课程与绩点','jwKind','课程'],
  ['杭州','浙江大学','硕士意向',120.09,30.3,'公共管理学院为意向院系，申请路径与条件待核对。','推免规划','jwKind','推免'],
  ['德国','博士阶段','长期规划',10.45,51.16,'德语学习目标 B2。地图以德国中部示意，尚未选定院校。','留学规划','jwKind','德国留学']]
- layout('<div class="a30"><div class="between"><div><small>06　/　ATLAS</small><h1>成长航线</h1></div><button id="whole">全景 ↺</button></div><div class="aCols"><div class="map30"><canvas width="840" height="760" tabindex="0" aria-label="拖动或按方向键旋转地球"></canvas><div id="pins30"></div><div class="legend30">━━　求学经历　　 ┄┄　未来规划</div></div><div><div class="timeline30">'+stops.map(([place,name,status],i)=>'<button data-stop="'+i+'"><small>0'+(i+1)+'</small><b>'+place+' · '+name+'</b><span>'+status+'</span></button>').join('')+'</div><div id="detail30" aria-live="polite"></div></div></div><div class="aLinks">'+jwLine('tab','全球议题','文献与笔记','knowledge')+jwLine('jwKind','学术积累','科研项目','科研项目')+jwLine('jwKind','今日轨道','日复盘','日复盘')+'</div><small>拖动地球或选择节点　·　Natural Earth / World Atlas · Three.js Earth</small></div>')
+ layout('<div class="a30"><div class="between"><div><small>06　/　ATLAS</small><h1>成长航线</h1></div><button id="whole">全景 ↺</button></div><div class="aCols"><div class="map30"><canvas width="840" height="760" tabindex="0" aria-label="拖动或按方向键旋转地球"></canvas><div id="pins30"></div><div class="legend30">━━　求学经历　　 ┄┄　未来规划</div></div><div><div class="timeline30">'+stops.map(([place,name,status],i)=>'<button data-stop="'+i+'"><small>0'+(i+1)+'</small><b>'+place+' · '+name+'</b><span>'+status+'</span></button>').join('')+'</div><div id="detail30" aria-live="polite"></div></div></div><section id="path35"></section><div class="aLinks">'+jwLine('tab','全球议题','文献与笔记','knowledge')+jwLine('jwKind','学术积累','科研项目','科研项目')+jwLine('jwKind','今日轨道','日复盘','日复盘')+'</div><small>拖动地球或选择节点　·　Natural Earth / World Atlas · Three.js Earth</small></div>')
  const c=document.querySelector('.map30 canvas'),g=c.getContext('2d'),buf=document.createElement('canvas'),ctx=buf.getContext('2d'),rad=Math.PI/180
  let lon=71,lat=35,zoom=1,raf,drag,tex,mask
  const pins=[0,1,3].map(i=>{let b=document.createElement('button');b.textContent=stops[i][0];b.onclick=()=>focus(i===0&&aSel===1?2:i);$('pins30').append(b);return b})
@@ -813,7 +877,7 @@ function atlas(){
  })
  }
  function focus(i,instant=false){
- cancelAnimationFrame(raf);aSel=i;const d=stops[i]
+ cancelAnimationFrame(raf);aSel=i;roadmap35(i);const d=stops[i]
  document.querySelectorAll('[data-stop]').forEach((e,j)=>e.setAttribute('aria-pressed',j===i))
  $('detail30').innerHTML=d?'<small>'+d[4].toFixed(2)+'° N　 '+d[3].toFixed(2)+'° E</small><p>'+d[5]+'</p>'+B(d[7],d[6]+' ↗','',d[8])+(i===3?B('de30','德语学习 ↗'):''):'<small>HANGZHOU　/　NINGBO　/　GERMANY</small><p>从塘栖到宁波，沿虚线查看硕士意向和德国博士规划。</p>'
  let begin=performance.now(),ox=lon,oy=lat,oz=zoom,dx=((((d?d[3]:71)-ox+180)%360)+360)%360-180
@@ -852,7 +916,7 @@ function agenda31(){
  const links=['en','de'].map(l=>label(l)+' '+(dd['S-'+day+'-'+l]?.done?'已回传':dd['S-'+day+'-'+l]?.sent?'已发送':'')).filter(x=>!x.endsWith(' '))
  return '<section class="jwglass plan31"><div class="between"><div><small>'+day+'　'+dow+'</small><h2>'+(day===today()?'今日安排':'当日安排')+'</h2></div>'+B('p31new','＋ 日程','primary')+'</div><div class="week31">'+dates.map((x,i)=>'<button data-action="p31day" data-v="'+x+'" aria-pressed="'+(x===day)+'"><small>'+'一二三四五六日'[i]+'</small>'+Number(x.slice(8))+(rows.some(y=>apKinds.includes(y.kind)&&y.date===x&&!y.done)?'<i></i>':'')+'</button>').join('')+'</div><div class="between tools31">'+B('p31day','‹ 上周','plain',offset(day,-7))+B('p31day','今天','plain',today())+B('p31day','下周 ›','plain',offset(day,7))+'</div>'+menu+(due.length?'<small>已完成 '+done+' / '+due.length+' 项</small>'+progress(done,due.length):'')+(list.map(line).join('')||'<p class="hint">当天暂无安排</p>')+(day===today()&&late.length?'<details><summary>逾期未完成 · '+late.length+'</summary>'+late.map(line).join('')+'</details>':'')+(day===today()&&future.length?'<details><summary>未来七天 · '+future.length+'</summary>'+future.map(line).join('')+'</details>':'')+'<div class="links31">'+B('apOpen','滴答与回传','plain','tasks')+B('p31review',rows.some(x=>x.kind==='日复盘'&&x.date===day&&x.title.startsWith('日复盘 ·'))?'查看复盘':'写复盘','plain')+'</div><small>'+esc(links.join(' · '))+'</small></section>'
 }
-function action31(k,v){
+function action31(k,v,path){
  if(k==='p31day'){day31=v===today()?'':v;return refresh31()}
  const rows=jwLocal(),day=day31||today()
  if(!rows||JSON.stringify(rows)!==snapshot31){refresh31();return toast('记录发生变化，请重新操作')}
@@ -871,13 +935,19 @@ function action31(k,v){
  const goals=rows.filter(x=>apKinds.includes(x.kind)&&x.kind!=='日程'&&(!x.done||x.id===old?.goal))
  const tasks=rows.filter(x=>apKinds.includes(x.kind)&&x.date===day)
  dlg.innerHTML='<div class="between"><h2>'+(review?'日复盘 · '+day:old?'编辑日程':'新增日程')+'</h2><button id="close31" aria-label="关闭">×</button></div>'+(review?'<p>计划完成 '+tasks.filter(x=>x.done).length+' / '+tasks.length+' 项　·　词卡评分 '+state.log.filter(x=>x.d===day).length+' 次</p>':'<label>任务名称<input id="name31" maxlength="100" value="'+esc(old?.title||'')+'"></label><label>日期<input id="date31" type="date" value="'+(old?.date||day)+'"></label><label>时间（可选）<input type="time" id="time31" value="'+esc(old?.examTime||'')+'"></label><label>关联目标<select id="goal31"><option value="">独立任务</option>'+goals.map(x=>'<option value="'+x.id+'" '+(old?.goal===x.id?'selected':'')+'>'+esc(x.kind+' · '+x.title)+'</option>').join('')+'</select></label>')+'<label>'+(review?'今天的收获、困难与下一步':'备注')+'<textarea id="note31" rows="'+(review?6:2)+'" maxlength="5000">'+esc(old?.note||'')+'</textarea></label><small>保存至生涯记录，启用生涯同步后会随记录同步。</small><p role="alert" id="err31"></p><button id="save31" class="primary wide">保存</button>'
- document.body.append(dlg);dlg.onclose=()=>dlg.remove();$('close31').onclick=()=>dlg.close()
+ if(path&&!old){
+ const [a,b]=path.split('-')
+ dlg.querySelector('#name31').value=paths35[a][3][b]
+ dlg.querySelector('#date31').value=today()
+ dlg.querySelector('#note31').value='学业路径 · '+paths35[a][1]
+ }
+ document.body.append(dlg);dlg.onclose=()=>{dlg.remove();if(path)roadmap35(aSel)};$('close31').onclick=()=>dlg.close()
  $('save31').onclick=()=>{
  try{
  if(stamp!==snapshot31)throw Error('记录已变化，请关闭后重试')
  const x={...(old||{id:newUID(),done:false,kind:review?'日复盘':'日程',amount:'',grade:''}),title:review?'日复盘 · '+day:$('name31').value.trim(),date:review?day:$('date31').value,note:$('note31').value.trim()}
  if(!x.title||!x.date||review&&!x.note)throw Error(review?'请填写复盘内容':'请填写任务名称和日期')
- if(!review){x.examTime=$('time31').value;x.goal=$('goal31').value}
+ if(old?.auto38)x.lock38=true;if(path)x.path35=path; if(!review){x.examTime=$('time31').value;x.goal=$('goal31').value}
  store([...rows.filter(y=>y!==old),x]);dlg.close();toast('已保存 · '+x.date)
  }catch(e){$('err31').textContent=e.message}
  }
@@ -1147,7 +1217,168 @@ function showOffline(){
 function render(){({dictionary32,atlas,rFreq,rRead,rShelf,rSavedPage,bili13,apple11,deutsch9,academic,learn,knowledge,mine,career,lab,home,library,detail,study,add,route,settings,notes,stats,intro,training,practice,readList,article,syllabus,lessonDE,meaning,meaningList,planner,profileEN,paperEN,reader,bulk,rankEN})[tab]()}
 function go(t){if(t==='home'||t==='library'){filter='all';scope='全部';query='';limit=35}tab=t;render();showOffline()}
 let importMode='merge';
+const courses36='思想道德与法治 劳动教育理论 军事理论 军事技能 大学体育（一） 人工智能基础与应用B 大学中级英语一 大学中级英语口语一 国家安全教育 现代科学技术概论 美术基础1 教师语言技能1 教师书写技能1 大学语文1 高等数学C1 习近平总书记关于教育的重要论述研究 新中国史'.split(' ')
+function gpa36(){
+ const dlg=document.createElement('dialog')
+ dlg.id='grades36'
+ dlg.innerHTML='<div class="between"><b>大一下申请 · 思想政治教育</b><button id="close36">关闭</button></div><div id="stats36" aria-live="polite"></div><label>绩点口径<select id="rule36"><option value="0">仅用手填绩点</option><option value="4">模拟 · 线性换算，最高 4</option><option value="5">模拟 · 线性换算，最高 5</option></select></label><small>模拟时，60 分以下计 0，及格后按（分数 − 50）÷ 10 换算并封顶。手填绩点优先。模拟公式未经学校确认。</small><p>仅统计勾选课程。按实际考核范围调整，申请时间不代表成绩统计学期。</p><label>导入私人成绩 JSON<input type="file" id="file36" accept=".json"></label><p id="msg36" role="status"></p><div id="grid36"></div><button id="out36" class="soft wide">导出私人测算备份</button><small>独立保存在此浏览器，不修改生涯课程库。备份请勿上传公开仓库。</small>'
+ document.body.append(dlg);dlg.onclose=()=>dlg.remove();$('close36').onclick=()=>dlg.close()
+ const key='jw.grade36',empty=()=>courses36.map((_,i)=>[true,[3,1,2,2,1,2,2,1,1,2,1,1,1,2,4,1,1][i],null,null])
+ let stamp=localStorage.getItem(key),data=stamp?JSON.parse(stamp):empty()
+ function valid(d){return Array.isArray(d)&&d.length===17&&d.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='boolean'&&Number.isFinite(r[1])&&r[1]>0&&r[1]<=20&&r.slice(2).every((x,j)=>x===null||Number.isFinite(x)&&x>=0&&x<=(j?5:100)))}
+ function paint(){
+ $('grid36').innerHTML=data.map(([on,...nums],i)=>'<section><label><input type="checkbox" '+(on?'checked':'')+'> '+courses36[i]+' · '+(i===16?'选修':'必修')+'</label><div>'+nums.map((x,j)=>'<label>'+['学分','百分制','绩点'][j]+'<input type="number" step="any" min="0" inputmode="decimal" placeholder="—" value="'+(x??'')+'"></label>').join('')+'</div></section>').join('')
+ calc()
+ }
+ function calc(){
+ let c=0,s=0,w=0,p=0,g=0,max=+$('rule36').value
+ for(let [on,a,b,h] of data){
+ if(!on)continue;c+=a
+ if(b!==null){s+=a*b;w+=a;if(max&&h===null)h=b<60?0:Math.min(max,(b-50)/10)}
+ if(h!==null){p+=a;g+=a*h}
+ }
+ let need=c-p>1e-8?(3.5*c-g)/(c-p):0
+ $('stats36').innerHTML='<small>转专业目标　GPA ≥ 3.50　·　个人设定</small><h2>'+(w?(s/w).toFixed(2):'—')+' <small>加权均分　'+(+w.toFixed(2))+' / '+(+c.toFixed(2))+' 学分</small></h2>'+progress(w,c)+'<p>'+(max?'模拟':'手填')+' GPA　'+(p?(g/p).toFixed(3):'—')+'　·　计入 '+(+p.toFixed(2))+' 学分</p>'+(!c?'请选择课程':!p?'填入课程绩点或切换模拟后查看反推结果':c-p<1e-8?(g+1e-8>=3.5*c?'达到设定目标':'低于设定目标'):'剩余 '+(+(c-p).toFixed(2))+' 学分需平均绩点 ≥ '+(Math.ceil(Math.max(0,need)*1000-1e-8)/1000).toFixed(3)+(need>(max||5)?' · 超出当前上限':''))
+ }
+ function save36(next){
+ if(!valid(next))return $('msg36').textContent='未保存。学分须大于 0 且不超过 20，百分制 0–100，绩点 0–5。'
+ try{if(stamp!==localStorage.getItem(key))throw Error()
+ let raw=JSON.stringify(next);localStorage.setItem(key,raw);stamp=raw;data=next;calc();$('msg36').textContent='已保存在本机';return true
+ }catch{$('msg36').textContent='保存失败，请检查存储空间或重新打开。'}
+ }
+ $('grid36').onchange=()=>{if(!save36([...$('grid36').children].map(r=>[...r.querySelectorAll('input')].map((e,j)=>j?e.validity.badInput?NaN:e.value===''?null:+e.value:e.checked))))paint()}
+ $('rule36').onchange=calc
+ $('file36').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{let obj=JSON.parse(await file.text());if(obj.schema!==key||!valid(obj.rows))throw Error()
+ if(stamp&&!confirm('替换本机转专业测算记录？原课程库保持不变。'))return
+ if(obj.finals&&!valid37(obj.finals))throw Error();if(save36(obj.rows)){if(obj.finals&&!store37(obj.finals))$('msg36').textContent='成绩已导入，期末计划未保存';paint();dlg.scrollTop=0}
+ }catch{$('msg36').textContent='文件不匹配，未导入。'}finally{e.target.value=''}
+ }
+ $('out36').onclick=()=>download('private-grades.json',JSON.stringify({schema:key,rows:data,finals:plans}),'application/json')
+ const defaults37=()=>data.map((_,i)=>[({0:50,1:50,11:50,12:60,14:70})[i]??null,null,85,null])
+ const valid37=d=>Array.isArray(d)&&d.length===17&&d.every(r=>Array.isArray(r)&&r.length===4&&r.every((v,j)=>v===null||Number.isFinite(v)&&v<101&&v<=100&&(j?v>=0:v>0)))
+ const key37='jw.finals37'
+ let old37=localStorage.getItem(key37),plans=old37?JSON.parse(old37):defaults37()
+ const toggle=document.createElement('button')
+ toggle.className='primary wide';toggle.id='open37';toggle.textContent='期末反推与复习排序 →'
+ $('stats36').before(toggle)
+ const box=document.createElement('div')
+ box.id='exam37';box.hidden=true;toggle.after(box)
+ function store37(next){
+ if(!valid37(next)||localStorage.getItem(key37)!==old37)return false
+ try{const raw=JSON.stringify(next);localStorage.setItem(key37,raw);old37=raw;plans=next;return true}catch{return false}
+ }
+ function draw37(){
+ const ids=data.map((r,i)=>i).filter(i=>data[i][0]&&data[i][2]===null&&data[i][3]===null).sort((a,b)=>data[b][1]-data[a][1])
+ box.innerHTML='<div id="rank37"></div><details><summary>计算方法与默认值</summary>只列勾选且未出分课程。总评目标默认 85，独立于 GPA 目标。按平时与期末两项加权，不含单项及格线、调分或四舍五入。期末占比按截图后一个数暂填，均可改。<br>输入期末估分后，按学分 × 可弥补的总评分差降序排列，最多按期末 100 分计。排序不考虑复习耗时。</details>'+ids.map(i=>'<section id="sub37-'+i+'"><b>'+courses36[i]+'</b>　<small>'+data[i][1]+' 学分</small><div class="inputs37">'+plans[i].map((v,j)=>'<label>'+['期末占比 %','平时分','总评目标','期末估分'][j]+'<input type="number" step="any" inputmode="decimal" data-i="'+i+'" data-j="'+j+'" placeholder="待填" value="'+(v??'')+'"></label>').join('')+'</div><div id="ans37-'+i+'"></div></section>').join('')
+ function update(){
+ let list=[],ready=0
+ for(const i of ids){
+ const [pct,u,t,f]=plans[i],w=pct/100,el=$('ans37-'+i)
+ if(!w||u===null&&pct!==100||t===null){el.textContent='补充期末占比、平时分和目标后计算';continue}
+ const base=(u||0)*(1-w),need=Math.max(0,Math.ceil((t-base)/w-1e-8)),peak=base+100*w
+ el.innerHTML='<strong>'+(need>100?'目标超出上限 · 最高总评 '+peak.toFixed(2):'期末至少 '+need+' 分')+'</strong>'
+ if(f===null)continue
+ ready++
+ const score=base+f*w,gap=Math.min(t,peak)-score
+ el.innerHTML+='<br>预计总评 '+score.toFixed(2)+(score+1e-8>=t?' · 预计达标':' · 距目标 '+(t-score).toFixed(2)+' 分')
+ if(gap>1e-8)list.push([gap*data[i][1],i,need])
+ }
+ $('rank37').innerHTML='<small>复习优先级　/　已估 '+ready+'  门，共 '+ids.length+' 门</small>'+list.sort((a,b)=>b[0]-a[0]).map(([g,i,n],k)=>'<button data-jump="'+i+'">'+(k+1)+'　'+courses36[i]+'　'+(n>100?'调整目标':'至少 '+n+' 分')+' ↘</button>').join('')+(list.length?'':ids.length?'<p>填入期末估分后，显示仍有提分空间的未达标课程。</p>':'<p>没有待测课程</p>')
+ }
+ box.onclick=e=>{if(e.target.dataset.jump)$('sub37-'+e.target.dataset.jump).scrollIntoView({block:'center'})}
+ box.oninput=e=>{
+ const x=e.target,{i,j}=x.dataset,next=plans.map(r=>r.slice())
+ next[i][j]=x.value===''?null:+x.value
+ if(x.validity.badInput||!store37(next)){x.value=plans[i][j]??'';alert('未保存。分数须在 0–100，占比须大于 0 且不超过 100。若其他页面已修改，请重新打开。');return}
+ update()
+ }
+ update()
+ }
+ toggle.onclick=()=>{
+ const open=box.hidden
+ box.hidden=!open
+ for(let el=box.nextElementSibling;el;el=el.nextElementSibling)el.hidden=open
+ toggle.textContent=open?'← 返回成绩与 GPA':'期末反推与复习排序 →'
+ if(open)draw37()
+ dlg.scrollTop=0
+ }
+
+ const launch38=document.createElement('button')
+ launch38.id='launch38';launch38.className='soft wide';launch38.textContent='七日复习日历 →';toggle.before(launch38)
+ launch38.onclick=()=>{
+ const d=document.createElement('dialog'),key38='jw.calendar38',start=today(),days=Array.from({length:7},(_,i)=>offset(start,i))
+ let stamp38=localStorage.getItem(key38),cfg=JSON.parse(stamp38||'{}')
+ const ids=data.flatMap(([on,a,b,c],i)=>on&&b===null&&c===null?[i]:[])
+ const rows=jwLocal()
+ if(!rows)return alert('无法读取日程，未写入')
+ d.id='cal38'
+ d.innerHTML='<div class="between"><b>七日复习日历</b><button id="exit38">关闭</button></div><div class="mint38"><small>每日可用分钟 · 仅用于期末复习</small><div class="days38">'+days.map((day,j)=>'<label>'+day.slice(5)+'<input type="number" id="m38'+j+'" min="0" max="960" step="1" required value="'+esc(String(cfg[day]??60))+'"></label>').join('')+'</div><small>默认 60 分钟，填 0 休息。按 15 分钟分配，不排具体时段。</small></div><p>填写考试日期即可纳入。优先安排临考、高学分、薄弱和预计未达标的课程。考试当天起停排。</p><button class="primary wide" id="preview38">预览未来七天</button><div id="result38"></div>'+ids.map(i=>{
+ let date=cfg['e'+i]??rows.find(x=>x.kind==='课程'&&x.title===courses36[i]&&x.date)?.date??''
+ return '<section><b>'+courses36[i]+'</b>　'+data[i][1]+' 学分<div class="pair38"><label>考试日期<input type="date" id="e38'+i+'" value="'+esc(date)+'"></label><label>掌握程度<select id="w38'+i+'">'+['熟悉','一般','薄弱'].map((s,k)=>'<option value="'+(k+1)+'" '+((cfg['w'+i]??2)===k+1?'selected':'')+'>'+s+'</option>').join('')+'</select></label></div></section>'
+ }).join('')+'<button id="bottom38" class="primary wide">预览未来七天</button><small>设置仅保存在本机。复习任务写入生涯日程。</small>'
+ document.body.append(d);d.showModal();d.onclose=()=>d.remove();$('exit38').onclick=()=>d.close()
+ function persist(){
+ if(![...d.querySelectorAll('input')].every(e=>e.reportValidity()))return false
+ days.forEach((day,j)=>cfg[day]=+$('m38'+j).value)
+ ids.forEach(i=>{cfg['e'+i]=$('e38'+i).value;cfg['w'+i]=+$('w38'+i).value})
+ try{
+ if(stamp38!==localStorage.getItem(key38))throw Error()
+ let raw=JSON.stringify(cfg);localStorage.setItem(key38,raw);stamp38=raw;return true
+ }catch{alert('设置未保存，请重新打开日历');return false}
+ }
+ d.oninput=()=>$('result38').replaceChildren()
+ d.onchange=persist
+ $('bottom38').onclick=$('preview38').onclick=()=>{
+ if(!persist())return
+ let before=jwLocal();if(!before)return alert('日程不可用')
+ const keep=before.filter(x=>!(days.includes(x.date)&&x.kind==='日程'&&x.auto38===true&&!x.done&&!x.lock38))
+ const tasks=[],used={},unplaced=ids.filter(i=>cfg['e'+i]>start)
+ const html=days.map((day,j)=>{
+ const fixed=keep.filter(x=>x.auto38&&x.date===day)
+ const available=Math.max(0,cfg[day]-fixed.reduce((s,x)=>s+x.min38,0))
+ const weights=ids.filter(i=>cfg['e'+i]>day&&!fixed.some(x=>x.course38===i)).map(i=>{
+ const [pct,u,t,f]=plans[i],gap=pct&&u!==null&&t!==null&&f!==null?Math.max(0,t-u*(1-pct/100)-f*pct/100):0
+ const left=Math.round((Date.parse(cfg['e'+i])-Date.parse(day))/86400000)
+ return [i,Math.sqrt(data[i][1])*cfg['w'+i]*(1+Math.min(gap,20)/20)/Math.sqrt(left)]
+ })
+ let counts={}
+ for(let k=0;k<Math.floor(available/15)&&weights.length;k++){
+ const score=([i,w])=>w/(1+(used[i]||0)*.35+(counts[i]||0))
+ weights.sort((a,b)=>score(b)-score(a))
+ const i=weights[0][0];counts[i]=(counts[i]||0)+1
+ }
+ let lines=Object.entries(counts).map(([id,n])=>{
+ const i=+id,min=n*15
+ used[i]=(used[i]||0)+n
+ tasks.push({id:newUID(),kind:'日程',date:day,title:'复习 · '+courses36[i]+' · '+min+' 分钟',done:false,grade:'',amount:'',note:'考试 '+cfg['e'+i]+' · '+(offset(day,1)===cfg['e'+i]?'回看错题与重点':'闭卷回忆，练习后整理错题'),auto38:true,min38:min,course38:i})
+ return courses36[i]+'　'+min+' 分钟'
+ })
+ return '<section><b>'+day.slice(5)+'　'+(j?'周'+'日一二三四五六'[new Date(day+'T12:00:00').getDay()]:'今天')+'</b><br>'+[...fixed.map(x=>'保留 · '+esc(x.title)),...lines].join('<br>')+(!lines.length&&!fixed.length?'无新增任务':'')+'</section>'
+ }).join('')
+ let missing=unplaced.filter(i=>!used[i]&&!keep.some(x=>days.includes(x.date)&&x.course38===i))
+ const removed=before.length-keep.length
+ $('result38').innerHTML='<h3>新增 '+tasks.length+' 项 · 替换 '+removed+' 项</h3>'+(missing.length?'本周未排入：'+missing.map(i=>courses36[i]).join('、'):'')+'<small>仅替换这七天内未完成、未经手动编辑的自动复习任务。已完成与改过的复习任务按原时长占用预算。</small>'+(tasks.length||removed?'<button class="primary wide" id="apply38">'+(tasks.length?'确认写入今日安排':'清除本周可替换任务')+'</button>':'')+html
+ d.scrollTop=0
+ if($('apply38'))$('apply38').onclick=()=>{
+ if(start!==today()||stamp38!==localStorage.getItem(key38)||stamp!==localStorage.getItem(key)||old37!==localStorage.getItem(key37)||JSON.stringify(before)!==JSON.stringify(jwLocal()))return alert('数据有变化，请重新打开测算并预览')
+ if(removed&&!confirm('将替换 '+removed+' 项旧复习任务，新增 '+tasks.length+' 项，继续吗？'))return
+ try{
+ const next=cwRead(keep.concat(tasks));localStorage.setItem(cwKey,JSON.stringify(next))
+ if(tab==='career'){cwRows=next;cwBase=localStorage.getItem(cwKey);career()}
+ refresh31();$('result38').innerHTML='<b>已更新 · 在「今日」选择对应日期查看</b>'+html
+ }catch{alert('请检查本机存储与日程数据')}
+ }
+ }
+ }
+
+ paint();dlg.showModal()
+}
+
 function press(k,v){
+ if(k==='gpa36')return gpa36()
+ if(k.startsWith('path'))return plan35(k,v)
  if(k==='dict32'){from32=tab;return go('dictionary32')}
  if(k==='back'&&tab==='dictionary32')return go(from32)
  if(k==='mk32'){if(mark32([v],!rGet('known32',[]).includes(v)))render();return}
@@ -1553,7 +1784,7 @@ function career(){
  h+='<div class="cw"><small>UP NEXT</small><h2>近期安排</h2>'+(upcoming?''+upcoming.date+'　'+esc(upcoming.title):'暂无待办或考试')+'</div><small>默认保存在此浏览器。返回今日 → 账号与同步 → 核对并同步生涯。换设备前请导出备份。</small>';
  h+=apResume();
  h+='<label>全部分类<select id="cwType">'+cwKinds.map(k=>'<option '+(cwKind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
- h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
+ if(courses)h+=B('gpa36','大一下转专业 · GPA ≥ 3.5 测算','primary wide');h+=B('cwAdd','＋ 新增'+cwKind,'primary wide');
  if(courses)h+='<div class="cwrow cwform"><b>加权 GPA　'+g.mean+'</b>　已计 '+Number(g.credits.toFixed(2))+' 学分<p>未出分课程不计入。请统一使用学校绩点制，不填百分制成绩。</p><details><summary>模拟未来成绩</summary>'+field('Credits','新增学分','',true)+field('Forecast','预计平均绩点','',true)+B('cwSim','计算模拟结果','soft wide')+'<p id="cwResult" aria-live="polite"></p></details></div>';
  h+=tenTools(courses,list);
  if(money){
@@ -1646,7 +1877,7 @@ function jwFrame(){
  const root=jwRoots.includes(tab)&&!(tab==='career'&&cwEdit);
  if(root)jwFrom=tab;
  document.body.dataset.view=tab;
- $('head').innerHTML=(root?'<div class="inline logo">'+osMark()+' 经纬 <small>JINGWEI</small></div>':I('back','back','','返回')+'<b>'+jwTitles[jwRoots.indexOf(jwFrom)]+' / '+(tab==='career'?cwKind:label(lang))+'</b>')+
+ $('head').innerHTML=(root?'<div class="inline logo">'+osMark()+' 经纬 <small>JINGWEI</small></div>':I('back','back','','返回')+'<b>'+jwTitles[jwRoots.indexOf(jwFrom)]+' / '+(tab==='career'?cwKind:tab==='bili13'?'德语':label(lang))+'</b>')+
  '<div class="inline">'+(tab==='learn'||tab==='library'?I('add','plus','','添加词条'):'')+I('settings','more','','设置与备份')+'</div>';
  $('nav').innerHTML=jwRoots.map((k,i)=>B('tab',icon(['home','book','case7','pages7','person','sphere30'][i],21)+jwTitles[i],jwFrom===k?'on':'',k)).join('');
  $('nav').querySelector('.on')?.setAttribute('aria-current','page');
@@ -1958,12 +2189,30 @@ function bcPlan(){
  }catch{return ''}
 }
 let bcStage=null,bcID=null,bcRaw;
+const lessons34=[
+['Papier und Bücher','Paul packt seine Mappe. In der Mappe sind Papier und ein Buch. Paul bringt das Buch zu Ben.','保罗收拾文件夹。里面有纸和一本书。保罗把书带给本。','die Mappe|文件夹;das Papier|纸;das Buch|书;packen|收拾;bringen|带来','发音 · p 和 b','对比 Papier 和 Buch 的开头。重读音节开头的 p 通常送气，b 通常不送气。','哪个词以 [p] 开头？','Papier','Buch'],
+['Eine Einladung','Am Samstag habe ich Geburtstag. Ich lade meine Freunde ein. Wir feiern im Garten. Mia bringt Kuchen mit. Die Feier fängt um drei Uhr an.','周六是我的生日。我邀请朋友们来。我们在花园庆祝。米娅带蛋糕来。聚会三点开始。','der Geburtstag|生日;einladen|邀请;feiern|庆祝;der Kuchen|蛋糕;anfangen|开始','可分动词','主句里变位动词在第二位，可分前缀移到句末。einladen 拆成 lade … ein。','Ich lade dich zum Essen ___.','ein','an'],
+['Der letzte Bus','Gestern habe ich nach dem Kurs den letzten Bus verpasst. Meine Freundin hat mir ihr Fahrrad geliehen. Auf dem Heimweg hat es geregnet, aber ich bin gut nach Hause gekommen. Heute bringe ich ihr das Fahrrad zurück.','昨天课后我错过了末班车。朋友把自行车借给了我。回家路上下起了雨，不过我顺利到家了。今天我要把车还给她。','verpassen|错过;leihen|借;der Heimweg|回家的路;regnen|下雨;zurückbringen|归还','现在完成时','kommen 表示地点变化时用 sein，verpassen 用 haben。第二分词放在主句末尾。','Ich ___ nach Hause gekommen.','bin','habe'],
+['Mehr Platz zum Lernen','Weil die Bibliothek am Sonntag geschlossen bleibt, suchen viele Studierende einen ruhigen Ort zum Lernen. Eine Gruppe schlägt vor, am Wochenende zwei Seminarräume zu öffnen. Die Universität möchte zuerst wissen, wie viele Menschen die Räume tatsächlich nutzen würden. Deshalb startet die Gruppe eine Umfrage.','图书馆周日闭馆，许多学生在找安静的学习场所。一个小组提议周末开放两间研讨室。学校想先了解实际需求，因此小组发起了调查。','geschlossen|关闭的;vorschlagen|建议;der Seminarraum|研讨室;tatsächlich|实际地;die Umfrage|调查','原因从句','weil 引导的从句中，变位动词通常位于句末。整个从句放在句首时，主句紧接变位动词。','Weil die Bibliothek geschlossen ___, lernen wir hier.','bleibt','bleiben'],
+['Wer wird gehört?','Eine Stadt will ihre Buslinien neu planen. Obwohl alle Einwohner online Vorschläge einreichen dürfen, kommen vor allem Menschen zu Wort, die regelmäßig digitale Medien nutzen. Würde die Stadt zusätzlich Gespräche an Haltestellen anbieten, könnte sie auch andere Fahrgäste erreichen. Ob sich dadurch die Prioritäten verschieben, ließe sich durch einen Vergleich der Rückmeldungen prüfen.','一座城市要重新规划公交线路。虽然所有居民都能在线提建议，发声者却主要是经常使用数字媒体的人。如果市政府也在车站组织面谈，或许还能接触到其他乘客。比较反馈，就能检验优先事项是否因此改变。','einreichen|提交;zu Wort kommen|得到发言机会;der Fahrgast|乘客;die Rückmeldung|反馈;prüfen|检验','第二虚拟式','省略 wenn 的假设条件句可以用变位动词开头。würde … anbieten 表示假设，könnte 引出可能结果。','Würde die Stadt mehr fragen, ___ sie mehr erfahren.','könnte','könnten'],
+['Bildung in Deutschland','Deutschland besteht aus 16 Bundesländern. Für die Schulen sind vor allem die Länder zuständig. Deshalb können sich zum Beispiel die Ferientermine von Land zu Land unterscheiden. Wer einen Austausch plant, sollte den Kalender des jeweiligen Bundeslandes prüfen.','德国由十六个联邦州组成。学校事务主要由各州负责，因此各州的假期日期可能不同。计划交流的人应查看相应州的日历。','das Bundesland|联邦州;zuständig|负责的;der Ferientermin|假期日期;der Austausch|交流;jeweilig|相应的','介词搭配','bestehen aus 表示由……组成，aus 后接第三格。复数 Länder 的第三格是 Ländern。','Deutschland besteht ___ 16 Bundesländern.','aus','für']
+]
+function unit34(d){
+ const [title,t,zh,words34,topic,note,q,a,b]=lessons34[bcStage],cards=words34.split(';'),saved=d.cards34||{}
+ const due=Object.keys(saved).filter(w=>saved[w].date<=today())
+ function card(pair){
+ const [w,m]=pair.split('|'),x=saved[w]
+ return '<details><summary>'+w+'　<small>'+(x?x.date<=today()?'待复习':x.date:'新词')+'</small></summary><p>'+m+'</p>'+B('bcVoice','听读','plain',w)+B('bcHard','明天再练','soft',w)+B('bcEasy','记得','soft',w)+'</details>'
+ }
+ return '<section class="de34"><small>DEUTSCH　 /　原创伴读　·　'+bcStages[bcStage]+'</small><h2>'+title+'</h2><p lang="de">'+t+'</p>'+B('bcVoice','▷ 慢速跟读','soft',t)+'<details><summary>中文对照</summary>'+zh+'</details><details><summary>词卡　'+cards.filter(x=>saved[x.split('|')[0]]).length+' / 5 已练</summary>'+cards.map(card).join('')+'<small>记得后间隔 2、4、8、16、30 天，同日只升级一次。</small></details><details><summary>'+topic+'</summary><p>'+note+'</p>'+q+'<div>'+[a,b].sort().map(x=>B('bcQuiz',x,'soft',x)).join(' ')+'</div><p role="status" id="quiz34"></p></details>'+(due.length?'<details><summary>所有阶段待复习 · '+due.length+'</summary>'+lessons34.flatMap(l=>l[3].split(';')).filter(x=>due.includes(x.split('|')[0])).map(card).join('')+'</details>':'')+'</section>'
+}
+
 function bili13(){
  try{
  bcRaw=localStorage.getItem(bcKey);
  const d=bcRead(),all=bcBase.concat(d.extra),active=all.find(r=>r[0]===d.active);
  if(bcStage===null)bcStage=active?.[1]??0;
- const rows=all.filter(r=>r[1]===bcStage),r=rows.find(x=>x[0]===bcID)||rows[0];
+ const rows=all.filter(r=>r[1]===bcStage),r=rows.find(x=>x[0]===bcID)||rows.find(x=>x[0]===d.active)||rows[0];
  bcID=r?.[0];
  const due=all.filter(a=>d.lessons[a[0]]?.due<=today());
  let h='<h1>德语跟课</h1><small>B 站课堂 · 仅本机保存，独立于双语同步。仅统计已录入课时，观看后手动确认。</small>';
@@ -1971,6 +2220,7 @@ function bili13(){
  (active?jwLine('bcPick','当前 · '+active[2],bcStages[active[1]],active[0]):'<small>尚未指定当前课。请选择实际在学的一讲。</small>')+
  due.map(a=>jwLine('bcPick','复习 · '+a[2],d.lessons[a[0]].due,a[0])).join('')+'</section>';
  h+='<label>章节<select id="bcStage">'+bcStages.map((s,i)=>'<option value="'+i+'" '+(i===bcStage?'selected':'')+'>'+s+'</option>').join('')+'</select></label>';
+ h+=unit34(d)
  if(r){
  const x=d.lessons[bcID]||{},url=bcURL(x.url||d.url),q=bcPractice[bcBase.indexOf(r)];
  h+='<label>已录入课时<select id="bcLesson">'+rows.map(a=>'<option value="'+a[0]+'" '+(a===r?'selected':'')+'>'+(d.lessons[a[0]]?.done?'✓ ':'')+(a[1]===1&&bcBase.includes(a)?a[0]+'　':'')+esc(a[2])+'</option>').join('')+'</select></label>'+
@@ -1993,6 +2243,17 @@ function bcAction(k,v){
  try{
  if(localStorage.getItem(bcKey)!==bcRaw)throw Error('其他页面已修改，请重新打开跟课页');
  const d=bcRead(),all=bcBase.concat(d.extra);
+ if(k==='bcVoice')return speak(v,'de',.74)
+ if(k==='bcQuiz')return $('quiz34').textContent=v===lessons34[bcStage][7]?'正确。':'再试一次，注意上面的规则。'
+ if(k==='bcHard'||k==='bcEasy'){
+ const pool=d.cards34??={},old=pool[v],step=k==='bcHard'?0:Math.min(5,(old?.step||0)+(old?.day===today()?0:1))
+ pool[v]={step,day:today(),date:offset(today(),[1,2,4,8,16,30][step])}
+ const raw=JSON.stringify(d);localStorage.setItem(bcKey,raw);bcRaw=raw
+ const el=document.querySelector('.de34'),opened=[...el.querySelectorAll(':scope > details')].map(x=>x.open)
+ el.outerHTML=unit34(d)
+ document.querySelectorAll('.de34 > details').forEach((x,i)=>x.open=opened[i])
+ return toast('下次复习 · '+pool[v].date)
+ }
  if(k==='bcCheck'){
  const q=bcPractice[bcBase.findIndex(a=>a[0]===bcID)];
  $('bcResult').textContent=($('bcAnswer').value.trim().normalize()===q[1]?'正确。':'答案为 '+q[1]+'。')+q[2];return
