@@ -46,7 +46,36 @@ nav{z-index:5;position:fixed;bottom:0;right:0;left:0;background:#ffFFfff7;border
 body{background:linear-gradient(145deg,#CEF5EB,#f6fcff 54%,#D4EBFF) fixed;color:#143849}
 .card{background:#ffffffcf;backdrop-filter:blur(8px)}
 button.primary{background:#143849;color:white}
-</style><link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=globe1"><link rel="manifest" href="./manifest.webmanifest"></head>
+</style><link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png?v=globe1"><link rel="manifest" href="./manifest.webmanifest"><style>html:not(.night) body:is(.en,.de){--ink:#163e36;--mut:#496961;--accent:#196c5e;--paper:#f5f8f2;--light:#e1f1e8;--line:#cbded3;background:#f5f8f2;color:var(--ink)}
+html:not(.night) body :is(.jwglass,.card,nav){background:#ffffffde;border-color:#dbe8df}
+html:not(.night) body button.primary{background:#14584c}
+body[data-view=home] main,body[data-view=learn] main{max-width:980px}
+body .rtop{margin:8px 0 2px}.rtop strong{font:600 24px Georgia,serif}.rtop>div{background:var(--light);padding:3px;border-radius:30px}
+body .rtop button,body .rline button{background:none;color:inherit;min-height:36px;border:none;padding:6px 16px;font-size:14px;border-radius:24px}
+body .rtop button.ron,body button.rbtn{background:#10564c;color:white;border:0;border-radius:28px}
+body button.rbtn{padding:13px 22px;font-size:15px}
+body .rhero{position:relative;overflow:hidden;border-radius:22px;isolation:isolate;color:#103f36;background:#ddf0e5}
+.rsc{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
+.rhero section{padding:clamp(22px,4vw,36px);background:linear-gradient(90deg,#ebf7eefa,transparent 86%)}
+body .rhero h1{font:600 clamp(32px,5vw,47px)/1.2 Georgia,'Songti SC',serif;color:#103f36;margin:25px 0 4px;letter-spacing:.03em}
+.rhero em{font:italic 17px Georgia;display:block;max-width:70%}.rcap{font:12px monospace;letter-spacing:.1em}
+body .rhero p{color:#143f35;margin:19px 0;font-size:14px}
+body .rline{display:flex;justify-content:space-evenly;border-bottom:1px solid var(--line);padding-bottom:10px}
+.rline svg{vertical-align:middle}
+.rprose{font:clamp(19px,2.1vw,22px)/1.9 Georgia,serif;overflow-wrap:anywhere;max-width:680px;margin:auto}
+body .rprose p{font:inherit;margin:0 0 1.2em;color:inherit}
+.rw{cursor:pointer}.rw:hover,.rw:focus{background:#8acbb680;border-radius:3px}
+dialog.rpop{width:min(90%,420px);border:0;border-radius:20px;padding:24px;background:var(--paper);color:var(--ink);margin:auto;overflow-wrap:anywhere}
+.rpop::backdrop{background:#042a2770}.rpop strong{font:28px Georgia}.rpop input,.rpop .rbtn{margin-top:16px}
+body[data-view=rShelf] .jwline b{overflow-wrap:anywhere;max-width:68%}
+@media(min-width:800px){body[data-view=home] .jwboard{grid-template-columns:1.55fr 1fr;gap:26px}}
+@media(max-width:500px){.rsc{width:125%;left:-25%}.rhero section{background:linear-gradient(90deg,#ebf7eef5,#ebf7eeaa 48%,transparent 93%)}}
+body .frrow{display:flex;align-items:center;gap:14px;cursor:pointer;font-size:14px;line-height:1.55;border-bottom:1px solid var(--line);padding:10px 0}
+body .frrow input{width:20px;height:20px;flex-shrink:0;accent-color:#196c5e}
+.frrow b{font:600 19px Georgia}
+.frbuttons{position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:3;display:flex;justify-content:space-between}
+body[data-view=home] :is(main,header),body[data-view=learn] :is(main,header){width:min(100%,980px)}
+</style></head>
 <body><header id="head"></header><main id="main"></main><nav><div class="dock" id="nav"></div></nav><div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="import" accept=".json,application/json" hidden>
 <script src="./study.js"></script></body></html>
