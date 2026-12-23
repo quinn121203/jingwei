@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>双语自习室</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>经纬 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#183a34;--mut:#587269;--paper:#f8f7f1;--line:#dfe5da;--accent:#205c4f;--light:#dcece0;--gold:#ffdb8c}
@@ -75,6 +75,105 @@ body .frrow input{width:20px;height:20px;flex-shrink:0;accent-color:#196c5e}
 .frrow b{font:600 19px Georgia}
 .frbuttons{position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:3;display:flex;justify-content:space-between}
 body[data-view=home] :is(main,header),body[data-view=learn] :is(main,header){width:min(100%,980px)}
+</style><style>html:not(.night) body:is(.en,.de){background:linear-gradient(140deg,#edf1e7 0%,#f7faf4 53%,#e0f2ef 100%) fixed;--ink:#163e35;--mut:#47685e;--accent:#11675f;--line:#cbded3}
+body #head{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:15px}
+body #head .logo{font-size:20px;letter-spacing:2px;gap:8px}
+body #head .logo small{font:12px Georgia;letter-spacing:2px}
+body #main .mast{display:flex;align-items:center;justify-content:space-between;margin:9px 0 6px}
+.mast small,.k29 small,.rcap{font:600 11px/1.6 monospace;letter-spacing:2px;color:var(--accent)}
+.mast h1{font:600 32px/1.3 Georgia,'Songti SC',serif;letter-spacing:.07em;margin-top:3px}
+.mast svg{opacity:.42}
+.switch29{padding:3px;background:#a7c4b546;border-radius:26px}
+body .switch29 button{background:transparent;border:0;border-radius:20px;min-height:36px;font-size:14px;padding:7px 17px}
+body .switch29 .ron,body .areas29 .ron{color:white;background:#10564c}
+body .rtop{display:none}
+body .rhero{border-radius:20px}
+body .rhero section{padding:28px 23px}
+body .rhero .rcap{color:#245e55}
+body .rhero h1{margin-top:32px}
+body .rhero em{font-size:18px}
+body .rline{border:0;background:#ffffff80;border-radius:0 0 20px 20px;margin-top:-30px;padding:27px 0 10px}
+.night body .rline{background:#ffffff0b}
+body #main :is(.jwglass,.cwrow,.card){border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:none}
+body #main .jwline{padding:13px 0}
+body #main .jwline b{font-size:15px}
+body #main .jwline span{font-size:13px}
+body #main .jwglass>.jwline:first-child{padding-top:3px}
+body #main .jwglass>.jwline:last-child{padding-bottom:3px}
+body #main #sync-open{padding:14px}
+body #main .jwboard,.learn29{display:grid;align-items:start;gap:16px;grid-template-columns:minmax(0,1fr)}
+.week29 .days29{display:grid;grid-template-columns:repeat(7,1fr);margin-top:18px;text-align:center;gap:3px}
+.days29>div>div{font:17px/34px Georgia;margin:5px auto;width:32px;border-radius:18px;position:relative}
+.days29 .now>div{background:#17665b;color:white}
+.days29 .done>div:after{content:'';position:absolute;bottom:-6px;width:5px;height:5px;border-radius:50%;background:#308e89;left:14px}
+body #main .entry29,body #main .cw:not(.cwform),body #main .k29{background:radial-gradient(ellipse at 95% 0%,#308e89,transparent 65%),#054445;color:#fff;padding:22px;border-radius:18px}
+#main .entry29 .jwline,#main .entry29 .jwline span,#main .k29 small,#main .cw:not(.cwform) small{color:#e0f2ef}
+#main .entry29 .jwline{border-color:#ffffff38}
+#main .k29 h2{margin-top:12px;font:550 26px Georgia,serif}
+#main .areas29{display:flex;flex-wrap:wrap;gap:6px}
+#main .areas29 button{padding:7px 11px;min-height:40px;font-size:14px}
+#main .cwform{background:var(--paper);color:var(--ink)}
+#main .rprose{font-size:var(--reading,18px)}
+body .dock button{border-radius:15px}
+html:not(.night) body .dock .on{background:#dcf0e9;color:#054445}
+html:not(.night) body .jwglass,html:not(.night) body .cwrow{background:#ffffffb8}
+@media(min-width:920px){
+body #head,body[data-view] #head{width:min(100%,1120px);height:88px;margin:0 auto}
+body[data-view] #main{width:min(100%,1080px);padding-bottom:70px}
+body[data-view]:not(:is([data-view=home],[data-view=learn],[data-view=career],[data-view=mine],[data-view=knowledge])) #main{max-width:760px}
+body nav{position:absolute;top:19px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);background:transparent!important;border:none;width:520px;backdrop-filter:none}
+body .dock{width:100%;padding:0;gap:6px}
+body .dock button{display:flex;align-items:center;justify-content:center;font-size:15px;gap:7px;border-radius:24px;padding:10px}
+body #main .jwboard{grid-template-columns:1.55fr 1fr;gap:24px}
+body #main .stack{gap:17px}
+body #main .learn29{grid-template-columns:1fr 1fr;gap:24px}
+body #main .mast{margin:16px 0 10px}
+body #main .mast h1{font-size:40px}
+body .rhero section{padding:42px}
+body .rhero h1{font-size:50px}
+body #main :is(.jwglass,.cwrow,.card){padding:22px}
+body[data-view=mine] #main>.stack{grid-template-columns:1.3fr 1fr;align-items:start}
+body[data-view=mine] #main>.stack>:not(section){grid-column:1/-1}
+body[data-view=career] #main,body[data-view=knowledge] #main{max-width:840px}
+body button:hover{filter:brightness(.95)}
+}
+@media(max-width:365px){body #main .week29{padding:12px}body .areas29 button{padding:6px 8px!important}.switch29 button{padding:7px 11px!important}}
+html.night body:is(.en,.de){--ink:#e0f2ef;--mut:#b5cfc4;--light:#245349;--line:#386459;--accent:#a9e3ce;--paper:#102e29;background:#102e29;color:#e0f2ef}
+html.night body :is(.card,.jwglass,.cwrow,.between.soft,#sync-open,nav,input,select,textarea,button:not(.primary,.on,.go,.plain,.jwline),.btn,.cw,.jwlab,#sync-box){background:#193e37;color:#e0f2ef;border-color:#386459}
+html.night body #main :is(.switch29,.areas29) button.ron{background:#a9e3ce;color:#054445}
+html.night body #main .rhero{background:#193e37}
+html.night body #main .rhero section{background:linear-gradient(90deg,#103e36 0%,#103e36ea 27%,#103e3630 90%);color:white}
+html.night body #main .rhero :is(h1,p,.rcap){color:white}
+html.night body #main .rhero .rbtn{background:#e0f2ef;color:#054445}
+html.night body #main .rhero .rsc{opacity:.6}
+html.night body #main .days29 .now>div{background:#a9e3ce;color:#054445}
+html.night body #main .rline button{background:transparent}
+</style><style>body[data-view=atlas] #main{max-width:1080px!important;width:100%!important}
+.a30>small,.a30 .between small,#detail30 small{font:11px/1.6 monospace;letter-spacing:1px}
+.a30 h1{font:600 31px/1.5 Georgia,serif;letter-spacing:.08em}
+.a30 .between{margin:12px 0}
+.aCols{display:grid;align-items:center;gap:14px}
+.map30{position:relative;background:radial-gradient(ellipse at 42% 42%,#fafcf1,#daeee4 70%,#bbe1d6);border-radius:24px;overflow:hidden}
+.night .map30{background:radial-gradient(ellipse at center,#287770,#102e29)}
+.map30 canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.map30 canvas:active{cursor:grabbing}
+body #pins30 button{position:absolute;transform:translate(-50%,-50%);border-radius:20px;min-height:31px;padding:4px 11px;background:#fffff5;color:#054445;border:none;box-shadow:0 3px 14px #05444533;font-size:13px}
+body #pins30 button.chosen{background:#054445;color:white}
+.legend30{position:absolute;bottom:2%;text-align:center;width:100%;font-size:11px;pointer-events:none}
+.timeline30{position:relative}
+body .timeline30 button{display:flex;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:transparent;gap:14px;padding:14px 6px}
+.timeline30 button span{margin-left:auto;font-size:12px}
+body .timeline30 button[aria-pressed=true]{background:var(--light);border-radius:10px}
+#detail30{background:#054445;color:#edf1e7;border-radius:18px;padding:18px;margin-top:12px}
+#detail30 small{color:#a7daca}
+#detail30 p{margin:8px 0;line-height:1.75;font-size:15px}
+body #detail30 button{background:transparent;color:#fff;border:1px solid #ffffff50;padding:8px 12px;border-radius:25px;margin-right:6px;font-size:14px}
+.aLinks{margin:16px 0}
+@media(min-width:800px){.aCols{grid-template-columns:1.4fr 1fr;gap:32px}.aLinks{display:flex;gap:26px}.aLinks .jwline{border-top:1px solid var(--line)}body #pins30 button{font-size:16px;padding:7px 16px}.legend30{font-size:14px}}
+@media(min-width:920px){body nav{width:560px}}
+@media(max-width:365px){body #pins30 button{font-size:11px;padding:4px 8px;min-height:26px}.timeline30 button b{font-size:14px}}
+body #pins30 button{white-space:nowrap;width:max-content}
+.legend30{width:max-content;left:50%;transform:translateX(-50%);background:#f6fff1e6;color:#124339;padding:4px 13px;border-radius:20px}
 </style></head>
 <body><header id="head"></header><main id="main"></main><nav><div class="dock" id="nav"></div></nav><div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="import" accept=".json,application/json" hidden>
