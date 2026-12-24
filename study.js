@@ -262,12 +262,57 @@ function quiz41(){
  menu();d.showModal()
 }
 
+function plain45(el,raw,base){
+ const dict={liberty:'being free to make your own decisions',freedom:'being able to act or think as you choose',choice:'something you can pick, or the act of picking',choices:'different things you can pick from',option:'one thing you can choose',restriction:'a rule that limits what you can do',prevent:'to stop something from happening',will:'the part of you that makes choices',essay:'a short piece of writing about an idea',subject:'what a text or talk is about',doctrine:'a belief that a group teaches',misnamed:'given a name that does not fit',civil:'about people and their rights in society',social:'about how people live together',society:'people living together in a community',power:'the ability to control what happens',limits:'lines that show how far something can go',nature:'what something is really like',legitimately:'in a way that is fair or allowed',exercised:'used, as when someone uses power',individual:'one person',necessity:'something that cannot be avoided',opposed:'set against something',seldom:'not often',interference:'getting involved in what someone else is doing',authority:'the right to give orders or make decisions',rights:'things people should be free to have or do',harm:'damage or pain',tyranny:'cruel use of power',opinion:'what someone thinks',majority:'more than half of a group',minority:'less than half of a group',democracy:'a system in which people have a say in how they are governed',equal:'the same in value, size or amount',justice:'fair treatment',choose:'to pick what you want',allow:'to let someone do something',limit:'a point you cannot go past',rule:'a statement of what you may or may not do'}
+ const key=[raw.toLowerCase(),base].find(k=>Object.hasOwn(dict,k))
+ if(key)el.insertAdjacentHTML(el.matches('.word44')?'afterend':'afterbegin','<div style="background:#e0f2ef;color:#054445;padding:12px;border-radius:12px;margin:10px 0"><small>简明义 · 一种常见用法</small><div class="gloss44" lang="en">'+dict[key]+'</div></div>')
+}
+function trail45(d){
+ const chain=[...document.querySelectorAll('dialog[open].rpop,dialog[open].lookup44')].concat(d).filter((x,i,a)=>a.indexOf(x)===i)
+ const nav=document.createElement('div');nav.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0'
+ chain.forEach((x,i)=>{
+ const b=document.createElement('button');b.textContent=x.querySelector('strong')?.textContent||'起点';b.className='soft'
+ b.disabled=x===d;b.onclick=()=>chain.slice(i+1).reverse().forEach(y=>y.close())
+ if(i)nav.append('›');nav.append(b)
+ })
+ d.querySelector('.word44').before(nav)
+}
+function focus45(root){
+ const bar=document.createElement('div');bar.className='bar42'
+ bar.innerHTML='<select aria-label="字体"><option value="Georgia,serif">衬线体</option><option value="system-ui,sans-serif">无衬线体</option></select><select aria-label="行距"><option>1.6</option><option selected>1.9</option><option>2.2</option></select>'
+ root.before(bar)
+ const [font,space]=bar.children,style=rGet('type45',{})
+ font.selectedIndex=style.f??0;space.selectedIndex=style.s??1
+ function apply(){root.querySelectorAll(':scope>p,.rw').forEach(x=>{x.style.setProperty('font-family',font.value,'important');x.style.setProperty('line-height',space.value,'important')})}
+ apply();bar.onchange=()=>{apply();rPut('type45',{f:font.selectedIndex,s:space.selectedIndex})}
+ const key='spot45:'+rLongID+':'+rPage,ws=[...root.querySelectorAll('.rw')],last=rGet(key,{}).i
+ let prev=last
+ function saveSpot(){
+ if(!root.isConnected||document.querySelector('dialog[open]'))return
+ let i=ws.findIndex(x=>x.getBoundingClientRect().bottom>100)
+ if(i>=0&&i!==prev&&ws[i].getBoundingClientRect().top<innerHeight){rPut(key,{i});prev=i}
+ }
+ window.focus45cleanup?.()
+ let timer
+ const move=()=>{clearTimeout(timer);timer=setTimeout(saveSpot,160)}
+ window.addEventListener('scroll',move);window.addEventListener('pagehide',saveSpot)
+ window.focus45cleanup=()=>{clearTimeout(timer);window.removeEventListener('scroll',move);window.removeEventListener('pagehide',saveSpot)}
+ if(last>0&&ws[last]){
+ const b=document.createElement('button');b.className='soft';b.textContent='回到上次读处 ↘';bar.append(b)
+ b.onclick=()=>{ws[last].scrollIntoView({block:'center'});ws[last].focus({preventScroll:true})}
+ }
+ const first=root.querySelector('p')
+ if(first?.textContent.startsWith('The subject of this Essay is not the so-called')){
+ first.insertAdjacentHTML('afterend','<details class="c33"><summary>首句精讲 · 密尔怎样界定自由？</summary><div class="gloss44" lang="en">Mill asks how far society may go in controlling a person’s life.</div><p>主语　The subject of this Essay<br>系动词　is<br>表语对照　not … Liberty of the Will … but Civil, or Social Liberty</p><p>先跳过 so unfortunately opposed … Necessity 这一修饰部分，读出密尔排除的“意志自由”和他要讨论的“社会自由”。</p><p>冒号解释社会自由的范围。which 引导定语从句，修饰 power。把被动结构还原成主动提问，注意 legitimately 对权力的限定。</p><div class="gloss44" lang="en">What power may society rightly use over an individual?</div></details>')
+ }
+}
+
 function lookup44(raw){
  const word=raw.toLowerCase(),has=x=>[core40,wn40,refs40,rDict].some(o=>Object.hasOwn(o,x))||basic40.has(x)
  const lemma=headEN(word,has),base=senses40(lemma).r
  const zh=[word,lemma,base].find(k=>Object.hasOwn(rDict,k))
  const d=modal42('释义查词','<div class="word44"><strong>'+esc(raw)+'</strong><button class="soft" class-audio44="1">▷ 听读</button></div><small>轻点英文单词继续查，返回时保留上层位置。</small>'+english40(lemma,zh?rDict[zh]:'')+'<button class="soft wide return44">← 返回上一层</button>')
- d.classList.add('lookup44')
+ d.classList.add('lookup44');trail45(d);plain45(d.querySelector('.word44'),raw,lemma)
  d.querySelector('header button').textContent='返回'
  d.querySelector('.return44').onclick=()=>d.close()
  d.querySelector('[class-audio44]').onclick=()=>speak(raw,'en')
@@ -430,8 +475,21 @@ function reading42(){
  if(t!=='hear')return
  const sentences=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter(lang,{granularity:'sentence'}).segment(text)].map(x=>x.segment):text.split(/(?<=[.!?])\s+/)
  const d=modal42('逐句听读','<div class="between"><select id="rate42" aria-label="语速"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select><button id="stop42">停止</button></div>'+sentences.map((s,j)=>'<button class="line42" data-line="'+j+'">▷　'+esc(s)+'</button>').join(''))
- $('stop42').onclick=()=>window.speechSynthesis?.cancel()
- d.querySelectorAll('.line42').forEach((btn,j)=>btn.onclick=()=>{d.querySelectorAll('.line42').forEach(x=>x.classList.toggle('chosen42',x===btn));speak(sentences[j],lang,+$('rate42').value)})
+ $('stop42').insertAdjacentHTML('beforebegin','<button id="all45">整段连读</button>')
+ let seq=0
+ d.addEventListener('close',()=>{seq++;window.speechSynthesis?.cancel()})
+ $('all45').onclick=()=>{
+ if(!window.speechSynthesis)return toast('设备不支持朗读')
+ const id=++seq;window.speechSynthesis.cancel()
+ function play(j){
+ if(id!==seq||!d.open||j>=sentences.length)return
+ d.querySelectorAll('.line42').forEach((x,i)=>x.classList.toggle('chosen42',i===j))
+ const u=new SpeechSynthesisUtterance(sentences[j]);u.lang=lang==='en'?'en-US':'de-DE';u.rate=+$('rate42').value
+ u.onend=()=>play(j+1);u.onerror=()=>{if(id===seq)toast('请检查系统语音设置')};window.speechSynthesis.speak(u)
+ }
+ play(0)}
+ $('stop42').onclick=()=>{seq++;window.speechSynthesis?.cancel()}
+ d.querySelectorAll('.line42').forEach((btn,j)=>btn.onclick=()=>{seq++;d.querySelectorAll('.line42').forEach(x=>x.classList.toggle('chosen42',x===btn));speak(sentences[j],lang,+$('rate42').value)})
  }
  })
 }
@@ -440,7 +498,7 @@ function rRead(){
 let b=rBook(rLongID),st=rGet(rLongID,{}),end=rPage===rGroups.length-1
 layout('<div class="between"><b>'+rTitle(rLongID)+'</b>'+B('rFreq','本篇词表','plain')+'</div>'+progress(rPage+1,rGroups.length)+'<div class="between"><small>'+b[2]+'　·　'+(rPage+1)+' / '+rGroups.length+'</small>'+B('rSaved','生词本 '+rSaved().length,'plain')+'</div><article class="rprose" lang="'+lang+'">'+rGroups[rPage].map(p=>'<p>'+esc(p).replace(/[a-zäöüß]+/gi,w=>'<span class="rw" tabindex="0" role="button">'+w+'</span>')+'</p>'+(lang==='en'?guide33(p):'')).join('')+'</article><div class="between">'+(rPage?B('rPrev','← 上页','soft'):'<small>轻点单词查义</small>')+B('rNext',end?'完成本篇 ✓':'下一页 →','rbtn')+'</div><small>阅读页码与生词本分组仅存本机。加入的词卡进入原词库。</small>')
 if(lang==='en'){document.querySelector('.rprose').insertAdjacentHTML('beforebegin',goal33()+'<div id="cover33"></div>');decorate32()}
-reading42()
+reading42();if(lang==='en')focus45(document.querySelector('.rprose'))
 }
 function rSavedPage(){
 let a=rSaved()
@@ -471,6 +529,7 @@ if(lang==='en'){
  const line=el.closest('p')?.textContent||''
  const idx=Array.from(el.parentNode.childNodes).slice(0,Array.from(el.parentNode.childNodes).indexOf(el)).reduce((n,t)=>n+t.textContent.length,0)
  const phrase=w==='liberty'&&line.slice(idx).toLowerCase().startsWith('liberty of the will')?'Liberty of the will · the ability to choose freely rather than have every choice determined by prior causes.':w==='liberty'&&/civil(?:, or social)? $/i.test(line.slice(0,idx))?'Civil liberty · freedom protected by law against unjust interference by the state or society.':''
+ plain45(wrap,raw,w)
  if(phrase)wrap.insertAdjacentHTML('afterbegin','<p lang="en"><b>'+phrase+'</b></p>')
  wrap.insertAdjacentHTML('beforeend','<blockquote lang="en">'+(idx>65?'…':'')+esc(line.slice(Math.max(0,idx-65),idx))+'<mark>'+esc(raw)+'</mark>'+esc(line.slice(idx+raw.length,idx+raw.length+85))+(line.length>idx+raw.length+85?'…':'')+'</blockquote>')
 }
