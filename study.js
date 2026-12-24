@@ -1659,6 +1659,44 @@ function gpa36(){
  document.body.append(dlg);dlg.onclose=()=>{dlg.remove();refresh31()};$('close36').onclick=()=>dlg.close()
  const key='jw.grade36',empty=()=>courses36.map((_,i)=>[true,[3,1,2,2,1,2,2,1,1,2,1,1,1,2,4,1,1][i],null,null])
  let stamp=localStorage.getItem(key),data=stamp?JSON.parse(stamp):empty()
+ const prep=document.createElement('details')
+ prep.style.cssText='padding:12px;background:#e0f2ef;border-radius:14px;margin:12px 0'
+ $('stats36').after(prep)
+ const tasks47=['核对当年通知、接收名额和成绩统计范围','确认申请资格、必交材料及提交入口','整理成绩单、课程大纲和转专业申请理由','准备一份能说明个人分工的课堂作品','模拟面试 · 为什么从小学教育转向思想政治教育？','模拟面试 · 如何用宁大人文关怀案例解释公共议题？','提交后留存回执并核对面试安排']
+ const cfg47=rGet('transfer47',{done:[],date:'',memo:''})
+ prep.innerHTML='<summary></summary><label>申请截止日<input type="date"></label>'+tasks47.map((t,i)=>'<label><input type="checkbox" '+(cfg47.done.includes(i)?'checked':'')+'> '+t+'</label>').join('')+'<textarea style="width:100%" rows="3" maxlength="4000" placeholder="通知网址、面试提纲与待确认事项"></textarea><small>此清单只保存在本机，不随成绩导出。</small>'
+ const date47=prep.querySelector('input'),memo47=prep.querySelector('textarea')
+ date47.value=cfg47.date;memo47.value=cfg47.memo
+ function title47(){
+ const n=(Date.parse(date47.value)-Date.parse(today()))/86400000
+ prep.querySelector('summary').textContent='申请与面试　'+cfg47.done.length+'/7'+(Number.isFinite(n)?n<0?' · 截止日已过':n?' · 还有 '+n+' 天':' · 今天截止':'')
+ }
+ title47()
+ prep.oninput=()=>{cfg47.done=Array.from(prep.querySelectorAll('[type=checkbox]'),(e,i)=>e.checked?i:-1).filter(i=>i>=0);cfg47.date=date47.value;cfg47.memo=memo47.value;title47();if(!rPut('transfer47',cfg47))prep.querySelector('small').textContent='未保存，请检查本机空间'}
+ const scenario=document.createElement('div')
+ scenario.style.cssText='padding:12px;background:white;border-radius:14px;margin-top:12px'
+ $('rule36').parentElement.before(scenario)
+ scenario.innerHTML='<b>三档目标反推</b><div id="targets47"></div><label>待计课程统一模拟总评 <strong id="score47"></strong><input id="range47" type="range" min="0" max="100" value="85" style="accent-color:#308e89"></label><div id="forecast47"></div><small>个人规划参考。反推分数假设各门同分，按整数向上试算。滑动不会改写成绩。</small>'
+ $('range47').oninput=calc
+ function render47(c,p,g,max){
+ const rem=c-p,sim=$('range47'),score=+sim.value
+ const bad=max&&data.some(([on,a,b,h])=>on&&h>max)
+ sim.parentElement.hidden=!max||rem<1e-8||!!bad
+ $('score47').textContent=score+' 分'
+ const gp=x=>x<60?0:Math.min(max,(x-50)/10)
+ $('forecast47').textContent=bad?'手填绩点超过模拟上限，请调整口径。':!c?'先勾选课程':!max?'下方选择模拟口径可试算百分制。':rem<1e-8?'全部课程已计入':'预计 GPA　'+((g+rem*gp(score))/c).toFixed(3)+'　·　剩余 '+(+rem.toFixed(2))+' 学分'
+ $('targets47').innerHTML=!c||bad?'':[3.5,3.7,3.9].map((t,i)=>{
+ let need=t*c-g,txt=''
+ if(rem<1e-8)txt=need<=1e-8?'已达到':'未达到'
+ else if(need<=1e-8)txt='按 0 绩点仍可达到'
+ else if(need>rem*(max||5)+1e-8)txt='超出上限'
+ else{
+ txt='待计均绩 ≥ '+(Math.ceil(need/rem*1000-1e-8)/1000).toFixed(3)
+ if(max){let x=60;while(x<100&&gp(x)*rem+1e-8<need)x++;txt+=' · 各 '+x+' 分'}
+ }
+ return '<div style="border-bottom:1px solid #e0f2ef;padding:9px 0"><b style="color:#126464">'+['基础','稳健','冲刺'][i]+' '+t+'</b>　'+txt+'</div>'
+ }).join('')
+ }
  function valid(d){return Array.isArray(d)&&d.length===17&&d.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='boolean'&&Number.isFinite(r[1])&&r[1]>0&&r[1]<=20&&r.slice(2).every((x,j)=>x===null||Number.isFinite(x)&&x>=0&&x<=(j?5:100)))}
  function paint(){
  $('grid36').innerHTML=data.map(([on,...nums],i)=>'<section><label><input type="checkbox" '+(on?'checked':'')+'> '+courses36[i]+' · '+(i===16?'选修':'必修')+'</label><div>'+nums.map((x,j)=>'<label>'+['学分','百分制','绩点'][j]+'<input type="number" step="any" min="0" inputmode="decimal" placeholder="—" value="'+(x??'')+'"></label>').join('')+'</div></section>').join('')
@@ -1671,8 +1709,8 @@ function gpa36(){
  if(b!==null){s+=a*b;w+=a;if(max&&h===null)h=b<60?0:Math.min(max,(b-50)/10)}
  if(h!==null){p+=a;g+=a*h}
  }
- let need=c-p>1e-8?(3.5*c-g)/(c-p):0
- $('stats36').innerHTML='<small>转专业目标　GPA ≥ 3.50　·　个人设定</small><h2>'+(w?(s/w).toFixed(2):'—')+' <small>加权均分　'+(+w.toFixed(2))+' / '+(+c.toFixed(2))+' 学分</small></h2>'+progress(w,c)+'<p>'+(max?'模拟':'手填')+' GPA　'+(p?(g/p).toFixed(3):'—')+'　·　计入 '+(+p.toFixed(2))+' 学分</p>'+(!c?'请选择课程':!p?'填入课程绩点或切换模拟后查看反推结果':c-p<1e-8?(g+1e-8>=3.5*c?'达到设定目标':'低于设定目标'):'剩余 '+(+(c-p).toFixed(2))+' 学分需平均绩点 ≥ '+(Math.ceil(Math.max(0,need)*1000-1e-8)/1000).toFixed(3)+(need>(max||5)?' · 超出当前上限':''))
+ render47(c,p,g,max)
+ $('stats36').innerHTML='<small>转专业目标　GPA ≥ 3.50　·　个人设定</small><h2>'+(w?(s/w).toFixed(2):'—')+' <small>加权均分　'+(+w.toFixed(2))+' / '+(+c.toFixed(2))+' 学分</small></h2>'+progress(w,c)+'<p>'+(max?'模拟':'手填')+' GPA　'+(p?(g/p).toFixed(3):'—')+'　·　计入 '+(+p.toFixed(2))+' 学分</p>'
  }
  function save36(next){
  if(!valid(next))return $('msg36').textContent='未保存。学分须大于 0 且不超过 20，百分制 0–100，绩点 0–5。'
@@ -1685,6 +1723,9 @@ function gpa36(){
  $('file36').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  try{let obj=JSON.parse(await file.text());if(obj.schema!==key||!valid(obj.rows))throw Error()
+ if(obj.fillOnly===true){
+ const merged=data.map((row,i)=>row[2]===null&&row[3]===null?[row[0],row[1],obj.rows[i][2],null]:row)
+ if(save36(merged)){paint();dlg.scrollTop=0;$('msg36').textContent='已补入空白成绩，保留已有记录。'}return}
  if(stamp&&!confirm('替换本机转专业测算记录？原课程库保持不变。'))return
  if(obj.finals&&!valid37(obj.finals))throw Error();if(save36(obj.rows)){if(obj.finals&&!store37(obj.finals))$('msg36').textContent='成绩已导入，期末计划未保存';paint();dlg.scrollTop=0}
  }catch{$('msg36').textContent='文件不匹配，未导入。'}finally{e.target.value=''}
