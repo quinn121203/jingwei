@@ -44,6 +44,86 @@ document.addEventListener('change',e=>{
  e.target.closest('.g33').outerHTML=goal33()
  }
 })
+function log46(word){
+ const db=rGet('input46',{}),day=db[today()]??={pages:[],q:[]}
+ if(word){if(!day.q.includes(word))day.q.push(word)}
+ else{
+ const start=rTokens(rGroups.slice(0,rPage).flat().join(' ')).length
+ const len=rTokens(rGroups[rPage].join(' ')).length
+ if(!day.pages.some(x=>x[0]===rLongID&&x[1]===start))day.pages.push([rLongID,start,len])
+ }
+ return rPut('input46',db)
+}
+const tokens46=new Map()
+function data46(date=today()){
+ const db=rGet('input46',{}),day=db[date]||{pages:[],q:[]},freq=new Map(),orig=new Map()
+ for(const dt of Object.keys(db).sort().reverse()){
+ for(const [id,a,n] of db[dt].pages){
+ if(!tokens46.has(id))tokens46.set(id,rTokens(rText(id).join(' ')))
+ const tokens=tokens46.get(id).slice(a,a+n)
+ if(dt===date)for(const w of tokens)freq.set(w,(freq.get(w)||0)+1)
+ for(const w of new Set(tokens)){
+ if(!orig.has(w))orig.set(w,new Map())
+ if(!orig.get(w).has(id))orig.get(w).set(id,[dt,a,n])
+ }
+ }
+ }
+ const {status}=statuses32(),level=rGet('levels46',{}),q=new Set(Object.values(db).flatMap(x=>x.q))
+ const rank=w=>Object.hasOwn(level,w)?level[w]:status(w)==='复习达标'?3:status(w)==='已认识'?2:q.has(w)?1:0
+ return {db,day,freq,orig,rank}
+}
+function history46(w,orig){
+ return [...(orig.get(w)||[])].slice(0,3).map(([id,[dt,a,n]])=>{
+ const t=rText(id).join(' '),m=[...t.matchAll(/[a-zäöüß]+/gi)].slice(a,a+n).find(x=>x[0].toLowerCase()===w)
+ if(!m)return ''
+ const i=m.index,j=i+w.length
+ return '<p><small>'+dt+'　'+rTitle(id)+'</small></p><blockquote class="gloss44" lang="en">'+(i>70?'…':'')+esc(t.slice(Math.max(0,i-70),i))+'<mark>'+esc(m[0])+'</mark>'+esc(t.slice(j,j+90))+(j+90<t.length?'…':'')+'</blockquote>'
+ }).join('')
+}
+function panel46(node){
+ const b=document.createElement('button');b.className='soft wide';b.style.cssText='padding:14px;background:#054445;color:#e0f2ef;border-radius:14px'
+ node.before(b)
+ function refresh(){const {freq,day}=data46();b.textContent='今日词汇　'+freq.size+' 接触 · '+day.q.length+' 查阅　↗'}
+ refresh()
+ b.onclick=()=>{
+ const d=modal42('词汇足迹','<div class="between"><select aria-label="记录日期"></select><select aria-label="范围"><option>当日接触</option><option>当日查词</option><option>累计词形</option></select></div><div class="stats46"></div><input placeholder="搜索英文词形" aria-label="搜索英文词形"><div class="items46"></div><button class="soft wide">查看更多</button>')
+ const [date,scope]=d.querySelectorAll('select'),input=d.querySelector('input'),items=d.querySelector('.items46'),more=d.lastElementChild
+ for(const x of [...new Set([today(),...Object.keys(rGet('input46',{}))])].sort().reverse())date.add(new Option(x,x))
+ let filter=-1,count=30
+ function draw(){
+ const {freq,day,orig,rank,db}=data46(date.value)
+ const words=scope.selectedIndex===0?[...freq.keys()]:scope.selectedIndex===1?day.q.slice().reverse():[...new Set([...orig.keys(),...Object.values(db).flatMap(x=>x.q)])]
+ const names=['接触','已查阅','能认出','基本掌握','主动运用']
+ const stats=d.querySelector('.stats46')
+ stats.innerHTML='<p style="font:26px Georgia;color:#308e89">'+words.length+' <small>词形</small></p><small>按当前阶段分组，点击筛选。查词含释义内查询，接触按翻过的正文页统计。复习达标归入基本掌握，自评优先。</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div>'
+ names.forEach((s,i)=>{const chip=document.createElement('button');chip.className=filter===i?'rbtn':'soft';chip.textContent=s+' '+words.filter(w=>rank(w)===i).length;chip.onclick=()=>{filter=filter===i?-1:i;count=30;draw()};stats.lastChild.append(chip)})
+ const list=words.filter(w=>(filter<0||rank(w)===filter)&&w.includes(input.value.trim().toLowerCase()))
+ if(!scope.selectedIndex)list.sort((a,b)=>freq.get(b)-freq.get(a))
+ items.innerHTML=list.length?'':'<p>暂无记录。读完一页点「下一页」，或切换到当日查词。</p>'
+ for(const w of list.slice(0,count)){
+ const row=document.createElement('details');row.style.cssText='padding:13px 0;border-bottom:1px solid #a7c4b566'
+ row.innerHTML='<summary><b style="font:20px Georgia">'+esc(w)+'</b>　<small>'+names[rank(w)]+(!scope.selectedIndex?' · '+freq.get(w)+' 次':'')+'</small></summary>'
+ row.ontoggle=()=>{
+ if(!row.open||row.children.length>1)return
+ row.insertAdjacentHTML('beforeend',history46(w,orig)+'<button class="soft">英英查词</button> <select aria-label="自评阶段"><option value="">自评阶段</option><option value="auto">恢复自动</option><option value="2">能认出</option><option value="3">基本掌握</option><option value="4">主动运用</option></select>')
+ row.querySelector('button').onclick=()=>lookup44(w)
+ row.querySelector('select').onchange=e=>{const val=e.target.value;if(!val)return
+ const lv=rGet('levels46',{});if(val==='auto')delete lv[w];else lv[w]=+val
+ if(rPut('levels46',lv))draw()}
+ }
+ items.append(row)
+ }
+ more.hidden=count>=list.length
+ }
+ more.onclick=()=>{count+=30;draw()}
+ input.oninput=()=>{count=30;draw()}
+ date.onchange=scope.onchange=()=>{filter=-1;count=30;draw()}
+ d.addEventListener('close',refresh)
+ draw()
+ }
+ b.refresh46=refresh;b.dataset.foot46=''
+}
+
 function goal33(){
  const goal=rGet('goal33',800),n=rList().reduce((s,id)=>{let x=rGet(id,{});return s+(x.done&&x.date===today()?rStats(id)[0]:0)},0)
  return '<section class="g33"><div class="between"><b>今日阅读　'+n+' 词</b><label>目标 <select aria-label="每日阅读目标">'+[500,800,1200,2000,3000].map(x=>'<option '+(goal===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label></div>'+progress(n,goal)+'<small>'+(n>=goal?'今日已达标':'还差 '+(goal-n)+' 词')+' · 按读完的篇目计，同日每篇只计一次</small></section>'
@@ -86,7 +166,7 @@ function shelf32(){
  const panel=document.createElement('section')
  panel.className='ledger32'
  panel.innerHTML='<small>ENGLISH　 /　 '+read.length+' OF '+ids.length+'</small><div>'+[['阅读覆盖',seen.size],['已认识',count('已认识')],['待复习',count('待复习')],['复习达标',count('复习达标')]].map(([t,n])=>'<span><b>'+n+'</b>'+t+'</span>').join('')+'</div><details><summary>统计规则</summary>只统计已读完篇目的去重词形。复习达标指最近一次「吃力」或「再学」之后，在至少三个不同日期评为「记得」或「轻松」。其次统计手动标记认识的词，再统计生词本中的其余词。未标记的词仅计入覆盖量。阅读与标记保存在本机。</details>'
- const hint=document.querySelector('#main .hint');hint.before(panel);panel.insertAdjacentHTML('beforebegin',goal33())
+ const hint=document.querySelector('#main .hint');hint.before(panel);panel46(panel);panel.insertAdjacentHTML('beforebegin',goal33())
  hint.insertAdjacentHTML('beforebegin','<div class="filters32">'+['全部','政治','教育','社会','文学','科学'].map(t=>'<button>'+t+'</button>').join('')+'</div>')
  const books=[...document.querySelectorAll('#main details.jwglass')]
  let select=t=>{let first=true;books.forEach((b,j)=>{let i=+ids[j*12].split('-')[0];b.hidden=t!=='全部'&&themes32[i]!==t;b.open=t==='全部'?i===+rPick().split('-')[0]:first&&!b.hidden;if(!b.hidden)first=false})
@@ -278,6 +358,7 @@ function trail45(d){
  d.querySelector('.word44').before(nav)
 }
 function focus45(root){
+ panel46(root)
  const bar=document.createElement('div');bar.className='bar42'
  bar.innerHTML='<select aria-label="字体"><option value="Georgia,serif">衬线体</option><option value="system-ui,sans-serif">无衬线体</option></select><select aria-label="行距"><option>1.6</option><option selected>1.9</option><option>2.2</option></select>'
  root.before(bar)
@@ -308,11 +389,12 @@ function focus45(root){
 }
 
 function lookup44(raw){
+ if(lang==='en'&&/^[a-z']+$/i.test(raw))log46(raw.toLowerCase())
  const word=raw.toLowerCase(),has=x=>[core40,wn40,refs40,rDict].some(o=>Object.hasOwn(o,x))||basic40.has(x)
  const lemma=headEN(word,has),base=senses40(lemma).r
  const zh=[word,lemma,base].find(k=>Object.hasOwn(rDict,k))
  const d=modal42('释义查词','<div class="word44"><strong>'+esc(raw)+'</strong><button class="soft" class-audio44="1">▷ 听读</button></div><small>轻点英文单词继续查，返回时保留上层位置。</small>'+english40(lemma,zh?rDict[zh]:'')+'<button class="soft wide return44">← 返回上一层</button>')
- d.classList.add('lookup44');trail45(d);plain45(d.querySelector('.word44'),raw,lemma)
+ d.addEventListener('close',()=>document.querySelector('[data-foot46]')?.refresh46());d.classList.add('lookup44');trail45(d);plain45(d.querySelector('.word44'),raw,lemma)
  d.querySelector('header button').textContent='返回'
  d.querySelector('.return44').onclick=()=>d.close()
  d.querySelector('[class-audio44]').onclick=()=>speak(raw,'en')
@@ -512,6 +594,7 @@ if(k==='rSaved')return go('rSavedPage')
 if(k==='rDrop'){rPut('saved'+lang,rSaved().filter(x=>x!==v));return render()}
 if(k==='rTrain'){session={mode:'read',list:rSaved().map(get),i:0,open:false,train:true,ok:0,tested:0,miss:[],back:'rSavedPage'};return go('study')}
 if(k==='rPrev'||k==='rNext'){
+if(k==='rNext'&&lang==='en')log46()
 if(k==='rNext'&&rPage===rGroups.length-1){rPut(rLongID,{done:true,page:0,date:today()});rPut(lang,rLongID);go('home');return toast('已读完 '+rTitle(rLongID)+'，下一篇已备好')}
 rPage+=k==='rPrev'?-1:1;rPut(rLongID,{...rGet(rLongID,{}),page:rPage});rPut(lang,rLongID);render()
 }}
@@ -529,7 +612,7 @@ if(lang==='en'){
  const line=el.closest('p')?.textContent||''
  const idx=Array.from(el.parentNode.childNodes).slice(0,Array.from(el.parentNode.childNodes).indexOf(el)).reduce((n,t)=>n+t.textContent.length,0)
  const phrase=w==='liberty'&&line.slice(idx).toLowerCase().startsWith('liberty of the will')?'Liberty of the will · the ability to choose freely rather than have every choice determined by prior causes.':w==='liberty'&&/civil(?:, or social)? $/i.test(line.slice(0,idx))?'Civil liberty · freedom protected by law against unjust interference by the state or society.':''
- plain45(wrap,raw,w)
+ log46(w);dlg.addEventListener('close',()=>document.querySelector('[data-foot46]')?.refresh46());plain45(wrap,raw,w);const hist=history46(w,data46().orig);if(hist)wrap.insertAdjacentHTML('afterbegin','<details><summary>曾读过的语境</summary>'+hist+'</details>')
  if(phrase)wrap.insertAdjacentHTML('afterbegin','<p lang="en"><b>'+phrase+'</b></p>')
  wrap.insertAdjacentHTML('beforeend','<blockquote lang="en">'+(idx>65?'…':'')+esc(line.slice(Math.max(0,idx-65),idx))+'<mark>'+esc(raw)+'</mark>'+esc(line.slice(idx+raw.length,idx+raw.length+85))+(line.length>idx+raw.length+85?'…':'')+'</blockquote>')
 }
