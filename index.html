@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kOKkAjMRFEltLp40rZCS5NQj+7C2GFm/VADFXmzCxIU='; worker-src 'self'; connect-src 'self' https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-dK9xCJybMCn6sX0I0WFrgCa1+pkwqqq7QGnI2/KhRmA='; worker-src 'self'; connect-src 'self' https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>经纬 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -238,7 +238,7 @@ document.getElementById('retry89').onclick=()=>{u.searchParams.set('jwRetry',Dat
 const slow=setTimeout(()=>msg.textContent='加载较慢，请检查网络或点下方重试。',12000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 const js=document.createElement('script')
-js.src='./study.js?v=02ff4de874209e'+(retry?'&jwRetry='+Date.now():'')
+js.src='./study.js?v=9a8e9bad186ac9'+(retry?'&jwRetry='+Date.now():'')
 js.onerror=()=>{clearTimeout(slow);msg.textContent='主文件加载失败。请联网重试，保留网站数据。'}
 js.onload=()=>{clearTimeout(slow);if(document.querySelector('#nav button')){panel.remove();if(retry){u.searchParams.delete('jwRetry');history.replaceState(null,'',u.href)}}else msg.textContent='初始化未完成，请联网重试。'}
 document.head.append(js)

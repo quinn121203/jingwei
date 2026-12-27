@@ -601,6 +601,8 @@ function lookup44(raw){
  const exit=document.createElement('button')
  exit.className='soft wide';exit.textContent='结束查词'
  exit.onclick=()=>[...document.querySelectorAll('dialog.lookup44[open],dialog.rpop[open]:not(.editDlg31)')].reverse().forEach(x=>x.close())
+ const ri=roots90.findIndex(([w])=>[word,lemma,base].includes(w.toLowerCase()))
+ if(ri>=0&&!$('roots90')){const btn=document.createElement('button');btn.className='soft wide';btn.textContent='读词源 · '+roots90[ri][0];btn.onclick=()=>myth90(ri);d.append(btn)}
  d.append(exit)
  d.querySelector('header button').textContent='返回'
  d.querySelector('.return44').onclick=()=>d.close()
@@ -1195,6 +1197,48 @@ function lens86(i,p){
  <button id="play86">▷ 听原句</button><button id="back86">返回原句 ↑</button></details>`
 }
 
+function topic77(i){return [
+ ['免费课程的名额，怎样分配才公平？',1,'如果每次尝试都回到原点，能用哪个神话形容这种徒劳？'],
+ ['谁的声音没有出现在街区报告里？',2,'反复出现的声音，能算多份独立证据吗？'],
+ ['共同活动怎样才有教育意义？',6,'从人民与权力的关系，想想参与和服从的差别。'],
+ ['即使多数人确信自己正确，为什么仍要听反对意见？',2,'如果每个人都在重复别人的话，我们听见了几种判断？'],
+ ['衣服怎样让旁人判断一个人的社会地位？',7,'精英统治和展示身份有什么区别？'],
+ ['力量能让人服从，能让服从成为义务吗？',8,'一人掌权描述了权力的分布，能说明权力的正当性吗？'],
+ ['多数人的决定有什么边界？',6,'人民拥有权力，是否意味着权力没有边界？'],
+ ['没有共同权威时，冲突为何可能持续？',9,'缺少统治者与时时发生暴力，是同一个判断吗？']
+ ][Math.floor(i/3)]
+}
+function guide76(i){const [topic,root,why]=topic77(i)
+ const saved=rGet('reason76',[]).find(x=>x[1]===i)
+ return `<details id="reason76" style="background:#054445;color:#edf1e7;border-radius:14px;padding:15px;margin:12px 0;line-height:1.75;overflow-wrap:anywhere">
+ <summary style="cursor:pointer">整篇在问什么？　·　${i%3+1} / 3</summary>
+ <h3 style="color:inherit">${topic}</h3>
+ <button id="root76" style="background:#edf1e7!important;border-radius:8px;color:#054445!important">词源联想 · ${roots90[root][0]} ↗</button>
+ <p>${why}</p><small style="color:inherit">联想练习，词语未必出现在原文中。</small>
+ <p>回看虚线句，先找主语和动词，再看条件或转折。<br>${esc(bank82[i][7])}</p>
+ <label>本节观点<textarea maxlength="800" rows="2" placeholder="用中文或英文说清作者的判断">${esc(saved?.[2]||'')}</textarea></label>
+ <label>原文依据<textarea maxlength="1200" rows="3" placeholder="摘一句原文，写出它怎样支持或限制这个判断">${esc(saved?.[3]||'')}</textarea></label>
+ <span role="status">${saved?'已读取本机笔记':'输入后自动保存到本机'}</span>
+ <details><summary>三节连读 · 对照自己的笔记</summary><div id="chain76"></div></details></details>`
+}
+function mount76(i){
+ const el=$('reason76'),[a,b]=el.querySelectorAll('textarea')
+ $('root76').onclick=()=>myth90(roots90.findIndex(x=>$('root76').textContent.includes(x[0])))
+ function paint(rows){
+ $('chain76').innerHTML=Array.from({length:3},(_,k)=>{
+ const row=rows.find(x=>x[1]===i-i%3+k)
+ return '<p style="white-space:pre-wrap">§ '+(k+1)+'　'+(row?esc(row[2])+'<br>'+esc(row[3]):'尚未记录')+'</p>'
+ }).join('')+'最后一节如何回应开头的问题？试着用“因为……但……所以……”串起来。'
+ }
+ paint(rGet('reason76',[]))
+ a.oninput=b.oninput=()=>{
+ const rows=rGet('reason76',[]).filter(x=>x[1]!==i)
+ if(a.value||b.value)rows.push([today(),i,a.value,b.value])
+ el.querySelector('[role=status]').textContent=rPut('reason76',rows)?(a.value||b.value?'已保存到本机':'已清空本节笔记'):'保存失败，请复制保留'
+ paint(rows)
+ }
+}
+
 function deep82(start){
  const d=modal42('自适应长篇阅读','<section id="deep82" style="line-height:1.7;overflow-wrap:anywhere"></section>'),box=d.lastChild
  const groups=['免费座位','安静街道上的分歧','杜威 · 教育与沟通','密尔 · 意见自由','凡勃伦 · 服饰与地位','卢梭 · 强力与权利','托克维尔 · 多数与正义','霍布斯 · 平等与冲突'], counts=[383, 427, 1037, 1020, 1156, 1057, 904, 1087], source=[0,0,852,34901,833,46333,815,3207]
@@ -1249,13 +1293,13 @@ function deep82(start){
  <div style="font:26px/1.25 Georgia;margin:20px 0 10px">${esc(w.slice(0,w.lastIndexOf(' · ')))}</div>
  <div class="rail85"><small>${s.trim().split(/\s+/).length} 词 · 点词查义</small><button id="less85">A−</button><button id="more85">A＋</button><button id="space85">行距</button></div>
  ${i>=6?`<a href="https://www.gutenberg.org/ebooks/${source[Math.floor(i/3)]}" target="_blank" rel="noopener">原著出处 ↗</a>`:''}
- ${paras.map((p,n)=>{const note=notes.find(x=>x[0]===i&&x[1]===n)?.[2]||''
+ ${guide76(i)}${paras.map((p,n)=>{const note=notes.find(x=>x[0]===i&&x[1]===n)?.[2]||''
  return `<article><p class="gloss44" lang="en">${esc(p).replace(esc(lines86[i][1].map(x=>x[1]).join(' ')),x=>'<span id="line86" style="border-bottom:1px dashed #308e89;scroll-margin-top:90px">'+x+'</span>')}</p><div class="rail85"><small>§ 0${n+1}</small><button data-play85>听本段</button><button data-pin85>读到这里</button><button data-note85>${note?'查看批注':'写批注'}</button></div>
  <div hidden><textarea rows="4" maxlength="4000" placeholder="用自己的话写下这段的意思…" aria-label="段落批注">${esc(note)}</textarea><small role="status">保存在本机 · 清空即删除</small></div>
  ${lens86(i,p)}</article>`}).join('')}</div>
 <div style="background:#e0f2ef;padding:10px;color:#054445;border-radius:12px;margin:12px 0">${[v,f,r].map((x,k)=>`<details ${mode===1||(!mode&&weak[k])?'open':''}><summary>${skills[k]}提示</summary><div class="gloss44">${esc(x)}</div></details>`).join('')}</div><b>${esc(q)}</b>
  ${[...order,'不确定'].map((x,k)=>`<button class="soft wide" style="text-align:left;margin:5px 0;white-space:normal" data-choice82="${k}">${esc(x)}</button>`).join('')}<div aria-live="polite" id="answer82"></div>`)
- const lens=$('lens86'),line=$('line86')
+ mount76(i);const lens=$('lens86'),line=$('line86')
  const go=document.createElement('button');go.textContent='长句精读 ↓';go.id='go86'
  $('space85').parentElement.after(go)
  go.onclick=()=>{lens.open=true;lens.style.scrollMarginTop='70px';lens.scrollIntoView()}
@@ -1307,28 +1351,31 @@ function deep82(start){
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-deep82]'))deep82()})
 
-function history74(){
+function history74(){const reasons=rGet('reason76',[])
+ const rootsLog=rGet("myth90",[])
  const runs82=rGet("drill82",[])
  const runs81=rGet("drill81",[])
  const runs80=rGet("drill80",[])
  const runs79=rGet("drill79",[])
  const db=rGet('input46',{}),notes=Object.values(rGet('notes42',{})).filter(n=>n.ts).sort((a,b)=>b.ts-a.ts)
  const dateOf=n=>fmt(new Date(n.ts))
- const dates=[...new Set([...Object.keys(db),...runs82.map(x=>x[0]),...runs81.map(x=>x[0]),...runs80.map(x=>x[0]),...runs79.map(x=>x[0]),...notes.map(dateOf),...state.log.map(l=>l.d)])].sort().reverse()
+ const dates=[...new Set([...Object.keys(db),...reasons.map(x=>x[0]),...rootsLog.map(x=>x[0]),...runs82.map(x=>x[0]),...runs81.map(x=>x[0]),...runs80.map(x=>x[0]),...runs79.map(x=>x[0]),...notes.map(dateOf),...state.log.map(l=>l.d)])].sort().reverse()
  const d=modal42('学习记录','<div class="stack" id="history74"><label>按学习日期回看<select aria-label="学习日期"></select></label><div id="daily74" style="line-height:1.75;overflow-wrap:anywhere"></div></div>')
  const sel=d.querySelector('select'),out=d.querySelector('#daily74')
  for(const dt of new Set([today(),...dates]))sel.add(new Option(dt+(dt===today()?' · 今天':''),dt))
  if(dates.length)sel.value=dates[0]
  function draw(){
- const day=sel.value,args82=runs82.filter(x=>x[0]===day),args81=runs81.filter(x=>x[0]===day),syntax=runs80.filter(x=>x[0]===day),drills=runs79.filter(x=>x[0]===day),{pages,q}=db[day]||{pages:[],q:[]},cards=state.log.filter(l=>l.d===day),ns=notes.filter(n=>dateOf(n)===day)
+ const day=sel.value,ideas=reasons.filter(x=>x[0]===day),etym=rootsLog.filter(x=>x[0]===day),args82=runs82.filter(x=>x[0]===day),args81=runs81.filter(x=>x[0]===day),syntax=runs80.filter(x=>x[0]===day),drills=runs79.filter(x=>x[0]===day),{pages,q}=db[day]||{pages:[],q:[]},cards=state.log.filter(l=>l.d===day),ns=notes.filter(n=>dateOf(n)===day)
  const books=new Map()
  for(const [id,start,n] of pages)books.set(id,(books.get(id)||0)+n)
  const title=id=>rBook(id)?rTitle(id):'已移除的读物'
  const list=[...books].map(([id,n])=>'<div style="padding:10px 0;border-bottom:1px solid #a7c4b566">'+title(id)+'　·　'+n+' 词次</div>').join('')
  out.innerHTML=`<section style="background:#054445;color:white;border-radius:16px;padding:17px">记录覆盖 ${dates.length} 天　 /　${esc(day)}<div style="font:26px Georgia;margin-top:10px">${pages.reduce((a,x)=>a+x[2],0)} 词次</div>英文阅读 ${pages.length} 页　·　查阅 ${q.length} 种词形</section>
- ${!pages.length&&!cards.length&&!q.length&&!ns.length&&!args82.length&&!args81.length&&!syntax.length&&!drills.length?'<p>这天暂无记录。翻过一页、查一个词或保存批注，都可以在这里回看。</p>':''}
+ ${ideas.map(x=>'<details><summary>论证笔记 · '+esc(bank82[x[1]][0])+'</summary><p style="white-space:pre-wrap">'+esc(x[2])+'<br>'+esc(x[3])+'</p></details>').join('')}
+ ${!ideas.length&&!pages.length&&!cards.length&&!q.length&&!ns.length&&!etym.length&&!args82.length&&!args81.length&&!syntax.length&&!drills.length?'<p>这天暂无记录。翻过一页、查一个词或保存批注，都可以在这里回看。</p>':''}
  ${list}${q.length?'<h3>查过的词</h3><div class="gloss44">'+q.map(esc).join(' · ')+'</div>':''}
  ${ns.length?'<h3>摘录与复述</h3>'+ns.map(n=>'<div style="margin:12px 0;border-left:3px solid #308e89;padding-left:12px"><small>'+title(n.id)+' · 第 '+(n.page+1)+' 页</small><div style="white-space:pre-wrap">'+esc(n.note||'已收藏')+'</div><details><summary>对照原文</summary>'+esc(n.text)+'</details></div>').join(''):''}
+ ${etym.length?'<details open><summary>词源阅读 · 答对 '+etym.filter(x=>x[2]).length+' / '+etym.length+' 次</summary>'+etym.map(x=>esc(roots90[x[1]][0])+(x[2]?' ✓':x[3]?' ？':' ×')).join(' · ')+'</details>':''}
  ${args82.length?'<details open><summary>长篇阅读 · 答对 '+args82.filter(x=>x[2]).length+' / '+args82.length+' 次</summary>'+args82.map(x=>esc(bank82[x[1]][0])+(x[2]?' ✓':x[3]?' ？':' ×')).join(' · ')+'</details>':''}
  ${args81.length?'<details open><summary>段落论证 · 答对 '+args81.filter(x=>x[2]).length+' / '+args81.length+' 次</summary>'+args81.map(x=>esc(bank81[x[1]][0])+(x[2]?' ✓':x[3]?' ？':' ×')).join(' · ')+'</details>':''}
  ${syntax.length?'<details open><summary>长难句 · 答对 '+syntax.filter(x=>x[2]).length+' / '+syntax.length+' 次</summary>'+syntax.map(x=>esc(bank80[x[1]][0])+(x[2]?' ✓':x[3]?' ？':' ×')).join(' · ')+'</details>':''}
@@ -2153,7 +2200,7 @@ return '<svg aria-hidden="true" viewBox="0 0 48 48" width="38" height="38" fill=
 }
 function osHead(i){
 let title=['今日','学习','生涯','知识','我的'][i],en=['TODAY','ACADEMY','HORIZON','LIBRARY','ARCHIVE'][i],d=new Date()
-return '<div class="mast"><div><small>0'+(i+1)+'　/　'+en+'</small><h1>'+title+'</h1></div>'+(i<2?'<div class="switch29">'+['en','de'].map(l=>B('lang',label(l),lang===l?'ron':'',l)).join('')+'</div>':osMark())+'</div>'
+return '<div class="mast"><div><small>0'+[1,2,4,3,5][i]+'　/　'+en+'</small><h1>'+title+'</h1></div>'+(i<2?'<div class="switch29">'+['en','de'].map(l=>B('lang',label(l),lang===l?'ron':'',l)).join('')+'</div>':osMark())+'</div>'
 }
 function osWeek(){
 let d=new Date(),days=Array.from({length:7},(_,i)=>offset(today(),i-(d.getDay()+6)%7)),s=new Set(state.log.map(e=>e.d))
@@ -2210,7 +2257,7 @@ const school65=[
  ['计划','宁波 · 本科研究与申请','比较推免和统考，记录各自的准备时间。','推免条件','统考科目与准备'],
  ['计划','宁波 · 毕业与衔接','把论文和写作样本对应到申请方向。','研究与写作样本','申请材料与进度'],
  ['硕士意向','杭州 · 浙江大学公共管理学院','院校与方向尚未确定。比较当年招生目录中的两条申请路径。','推免路径及要求','统考路径及要求'],
- ['长期规划','德国 · 博士院校待选','按研究方向比较导师、语言、经费和时间要求。','个人博士与导师','结构化项目与资助']
+ ['长期规划','柏林自由大学 · 博士意向','先从研究问题出发，查阅柏林自由大学相关院系的博士条例，再核对导师、语言、经费和申请时间。','个人博士与导师','结构化项目与资助']
 ]
 function file65(i=stage35){
  const [state65,name,desc,a,b]=school65[i],key='route65.'+i,prev=rGet(key,{})
@@ -2240,7 +2287,7 @@ const paths35=[
 [1,'大三','研究与申请准备',['与老师讨论研究问题和数据来源','核对本校推免细则与备选统考科目','整理课程成果、写作样本和语言记录']],
 [1,'大四','毕业与衔接',['确定毕业论文的研究范围','按院校通知复核申请材料和日期','整理答辩反馈与后续阅读计划']],
 [2,'硕士意向','浙江大学 · 公共管理学院',['查当年专业目录，核对方向与招生方式','比较推免和统考的时间线及材料','精读一篇意向方向的论文，写出研究问题','更新学术简历与个人陈述']],
-[3,'博士规划','德国 · 院校待选',['完成一讲德语课并记录易错词','比较个人博士与结构化博士项目','查候选项目的工作语言、经费与申请要求','起草研究计划，梳理潜在导师的相关论文']]
+[3,'博士规划','柏林自由大学 · 博士意向',['完成一讲德语课并记录易错词','比较个人博士与结构化博士项目','核对柏林自由大学意向院系的语言、资助与申请要求','起草研究计划，梳理潜在导师的相关论文']]
 ]
 function route51(rows,task,count){
  const old=$('route51'),box=old||document.createElement('section')
@@ -2249,7 +2296,7 @@ function route51(rows,task,count){
  const day=today(),prep=rGet('transfer47',{}),deadline=prep.date?(Date.parse(prep.date)-Date.parse(day))/86400000:null
  const steps=paths35.flatMap((x,a)=>x[3].map((s,b)=>({a,b,s,x:task(a,b)})))
  const pending=steps.filter(t=>t.x&&!t.x.done).sort((a,b)=>a.x.date.localeCompare(b.x.date))
- const next=pending[0]||steps.find(t=>t.a===stage35&&!t.x)
+ const next=pending.find(t=>t.a===stage35)||steps.find(t=>t.a===stage35&&!t.x)
  const done=steps.filter(t=>t.x?.done).length
  const notes=Object.values(rGet('notes42',{})).filter(x=>x.note&&rBook(x.id)?.[0]==='en')
  const en=rBooks.flatMap((b,i)=>b[0]==='en'?b[6].map((_,j)=>i+'-'+j):[]).filter(id=>rGet(id,{}).done)
@@ -2280,9 +2327,11 @@ function route51(rows,task,count){
  #route51 .metrics button{background:#e0f2ef;border-radius:12px;padding:12px 2px;color:#054445;font-size:12px}
  #route51 .metrics b{display:block;font:22px Georgia;margin-bottom:6px}
  </style>
- <div class="strip51"><div class="between"><small>下一项　/　${pending.length?'按日期':'本阶段建议'}</small><small>已完成 ${done} / ${steps.length}</small></div>${next?entry(next):'<p>本阶段清单已完成</p>'}</div>
+ <div id="stops79" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${[0,2,1,3,6,7].map((a,i)=>'<button style="flex:1 0 28%;min-height:44px;border-radius:10px; background:'+(stage35===a?'#054445;color:white':'#e0f2ef;color:#054445')+'" data-move="'+a+'" aria-pressed="'+(a===stage35)+'">'+['塘栖中学','宁大在读','转专业','科研准备','浙大意向','柏林意向'][i]+'</button>').join('')}</div>
+ <div class="strip51"><div class="between"><small>下一项　/　${next?.x?'本阶段最早待办':'本阶段建议'}</small><small>本阶段 ${count(stage35)} / ${paths35[stage35][3].length}</small></div>${next?entry(next):'<p>本阶段清单已完成</p>'}</div>
  <div style="background:#edf5ee;border-radius:18px;padding:16px"><small>学术发展　/　${school65[stage35][0]}</small><h3 style="margin:6px 0">${school65[stage35][1]}</h3><p>${school65[stage35][2]}</p>${B('file65','阶段记录 · '+school65[stage35][3]+' ↗','primary wide')}
  ${school65.map((x,j)=>({j,date:rGet('route65.'+j,{}).date})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)).map(({j,date})=>'<button class="soft wide" data-move="'+j+'">'+labels[j]+' · '+esc(date)+(date<=day?' 待核对':' 核对')+'</button>').join('')}</div>
+ <section style="border-left:2px solid #308e89;padding:0 12px;line-height:1.75;margin-block:12px">${stage35===1?transfer79(rows):stage35===7?'<a style="color:inherit;text-decoration:underline" href="https://www.fu-berlin.de/en/" target="_blank" rel="noopener noreferrer">柏林自由大学官网 ↗</a>'+jwLine('bcOpen','德语跟课',lessons.length+' 讲已看'):stage35===0?'高中材料仅在确认脱敏后用于申请。':jwLine('tab','英语长文与论证','已写 '+new Set(rGet('reason76',[]).map(x=>x[1])).size+' 节笔记','learn')+jwLine('tab','整理研究材料','知识库与 Obsidian','knowledge')}</section>
  <details id="timeline51"><summary>学业时间线　·　${pending.length} 项已安排待完成</summary>
  ${paths35.map(([loc,t,sub,v],a)=>'<button class="milestone" data-move="'+a+'" aria-pressed="'+(a===stage35)+'"><i></i><span>'+place[loc]+' · '+labels[a]+' · '+school65[a][0]+'<small>'+sub+'</small></span><span>'+count(a)+' / '+v.length+' ↗</span></button>').join('')}
  ${pending.length?'<h3>待办日程</h3>'+pending.map(entry).join(''):''}</details>
@@ -2317,7 +2366,7 @@ function roadmap35(i){
  el.innerHTML='<div class="between"><small>STUDY PLAN　/　学业路径</small><b>'+n+' / '+steps.length+' 已完成</b></div><div class="tabs35">'+paths35.map((x,a)=>'<button data-stage="'+a+'" aria-pressed="'+(a===stage35)+'">'+x[1]+(count(a)===x[3].length?' ✓':'')+'</button>').join('')+'</div><h2>'+subtitle+'</h2>'+(stage35===1?B('gpa36','大一下申请 · GPA ≥ 3.5 测算','primary wide'):'')+progress(n,steps.length)+'<small>建议清单 · 任选一项安排日期，完成后在此同步。申请条件以当年公告为准。</small>'+steps.map((s,b)=>{
  let id=stage35+'-'+b,x=task(stage35,b)
  return '<div class="row35"><span>'+String(b+1).padStart(2,'0')+'</span><div>'+esc(x?.title||s)+(x?'<br><small>'+esc(x.date)+(x.done?' · 已完成':x.date<today()?' · 已逾期':' · 待完成')+'</small>':'')+'</div>'+B('pathEdit',x?'编辑':'安排','soft',id)+(x?B('pathCheck',x.done?'撤销':'完成','plain',id):'')+'</div>'
- }).join('')+(place===3?B('bcOpen','打开德语跟课 ↗','soft'):place===1&&stage35===3?B('pathEN','英语原著 ↗','soft'):'')
+ }).join('')
  const switcher=document.createElement('button')
  switcher.className='soft';switcher.textContent=title+' · 切换阶段 ↑'
  switcher.onclick=()=>{$('timeline51').open=true;$('timeline51').scrollIntoView({block:'center'})}
@@ -2340,8 +2389,8 @@ function atlas(hero=null){
  ['杭州','塘栖中学','高中毕业',120.19,30.48,'在杭州完成高中阶段的学习。','个人档案','tab','mine'],
  ['宁波','宁波大学','本科在读',121.56,29.89,'小学教育（师范） · 准备申请转入思想政治教育（师范）。','课程与绩点','jwKind','课程'],
  ['杭州','浙江大学','硕士意向',120.09,30.3,'公共管理学院为意向院系，申请路径与条件待核对。','推免规划','jwKind','推免'],
- ['德国','博士阶段','长期规划',10.45,51.16,'德语学习目标 B2。地图以德国中部示意，尚未选定院校。','留学规划','jwKind','德国留学']]
- if(!hero)layout('<div class="a30"><div class="between"><div><small>03　/　ATLAS</small><h1>成长航线</h1></div><button id="whole">全景 ↺</button></div><div class="aCols"><div class="map30"><canvas width="840" height="760" tabindex="0" aria-label="拖动或按方向键旋转地球"></canvas><div id="pins30"></div><div class="legend30">━━　求学经历　　 ┄┄　未来规划</div></div><div><div class="timeline30">'+stops.map(([place,name,status],i)=>'<button data-stop="'+i+'"><small>0'+(i+1)+'</small><b>'+place+' · '+name+'</b><span>'+status+'</span></button>').join('')+'</div><div id="detail30" aria-live="polite"></div></div></div><section id="path35"></section><div class="aLinks">'+jwLine('journal57','成长手记','个人时间轴')+jwLine('tab','知识库','文献与笔记','knowledge')+jwLine('jwKind','学术积累','科研项目','科研项目')+jwLine('jwKind','今日轨道','日复盘','日复盘')+'</div><small>拖动地球或选择节点　·　Natural Earth / World Atlas · Three.js Earth</small></div>')
+ ['柏林','柏林自由大学','博士意向',13.29,52.45,'Freie Universität Berlin · 德国博士意向。地图标示达勒姆校区附近。德语 B2 为个人学习目标，项目语言要求待核对。','留学规划','jwKind','德国留学']]
+ if(!hero)layout('<div class="a30"><div class="between"><div><small>04　/　ATLAS</small><h1>成长航线</h1></div><button id="whole">全景 ↺</button></div><div class="aCols"><div class="map30"><canvas width="840" height="760" tabindex="0" aria-label="拖动或按方向键旋转地球"></canvas><div id="pins30"></div><div class="legend30">━━　求学经历　　 ┄┄　未来规划</div></div><div><div class="timeline30">'+stops.map(([place,name,status],i)=>'<button data-stop="'+i+'"><small>0'+(i+1)+'</small><b>'+place+' · '+name+'</b><span>'+status+'</span></button>').join('')+'</div><div id="detail30" aria-live="polite"></div></div></div><section id="path35"></section><div class="aLinks">'+jwLine('journal57','成长手记','个人时间轴')+jwLine('tab','知识库','文献与笔记','knowledge')+jwLine('jwKind','学术积累','科研项目','科研项目')+jwLine('jwKind','今日轨道','日复盘','日复盘')+'</div><small>拖动地球或选择节点　·　Natural Earth / World Atlas · Three.js Earth</small></div>')
  const c=hero?hero.querySelector('canvas'):document.querySelector('.map30 canvas'),g=c.getContext('2d'),buf=document.createElement('canvas'),ctx=buf.getContext('2d'),rad=Math.PI/180
  let lon=71,lat=35,zoom=1,raf,drag,tex,mask
  let political=false,chosen=-1
@@ -2469,7 +2518,7 @@ function atlas(hero=null){
  chosen=themes44.indexOf(topic);if(chosen>=0)last53=chosen
  topics.querySelectorAll('[data-topic]').forEach((b,j)=>b.setAttribute('aria-pressed',topic===themes44[j]))
  document.querySelectorAll('[data-stop]').forEach((e,j)=>e.setAttribute('aria-pressed',j===i))
- $('detail30').innerHTML=d?'<small>'+d[4].toFixed(2)+'° N　 '+d[3].toFixed(2)+'° E</small><p>'+d[5]+'</p>'+B(d[7],d[6]+' ↗','',d[8])+(i===3?B('de30','德语学习 ↗'):''):'<small>HANGZHOU　/　NINGBO　/　GERMANY</small><p>从塘栖到宁波，沿虚线查看硕士意向和德国博士规划。</p>'
+ $('detail30').innerHTML=d?'<small>'+d[4].toFixed(2)+'° N　 '+d[3].toFixed(2)+'° E</small><p>'+d[5]+'</p>'+B(d[7],d[6]+' ↗','',d[8])+(i===3?B('de30','德语学习 ↗'):''):'<small>HANGZHOU　/　NINGBO　/　BERLIN</small><p>从塘栖到宁波，沿虚线查看硕士意向和柏林自由大学博士意向。</p>'
  if(political){
  if(topic)detail53(topic)
  else $('detail30').innerHTML='<small>POLITICAL IDEAS</small><p>拖动地球，选择光点或城市。地点用于索引议题，不代表作者出生地。</p>'
@@ -2627,10 +2676,23 @@ function action31(k,v,path){
  }
  dlg.showModal()
 }
-function refresh31(){if(tab==='home'&&$('slot31'))$('slot31').innerHTML='<button class="soft wide" data-history74>学习记录　↗</button>'+agenda31();if($('summary39'))$('summary39').innerHTML=overview39()}
+function refresh31(){if(tab==='home'&&$('slot31'))$('slot31').innerHTML=agenda31();if($('summary39'))$('summary39').innerHTML=overview39()}
 document.addEventListener('change',e=>{if(e.target.id==='term31'){rPut('term31',e.target.value);refresh31()}})
 window.addEventListener('storage',e=>{if([cwKey,ddKey].includes(e.key))refresh31()})
 
+function pulse75(){
+ const log=rGet('drill82',[])
+ const days=Array.from({length:7},(_,i)=>offset(today(),i-6))
+ const counts=days.map(day=>new Set(log.filter(x=>x[0]===day).map(x=>x[1])).size)
+ return `<button class="pulse75" data-history74><span><b>学习记录　↗</b><small>近七天 · 长文作答 ${counts.filter(Boolean).length} 天</small></span><span class="week75">${days.map((day,i)=>'<span title="'+day+' · '+counts[i]+' 节"><i style="height:'+(3+19*counts[i]/Math.max(...counts,1))+'px"></i>'+day.slice(-2)+'</span>').join('')}</span></button>`
+}
+function transfer79(rows){
+ const cfg=rGet('transfer47',{}),days=cfg.date?(Date.parse(cfg.date)-Date.parse(today()))/86400000:null
+ const due=days===null?'填写申请截止日':esc(cfg.date)+(days<0?' · 已过期，请复核':days===0?' · 今天截止':' · 剩 '+days+' 天')
+ let marks=[]
+ try{marks=JSON.parse(localStorage.getItem('jw.grade36')||'[]').filter(x=>x[0]&&(x[2]!=null||x[3]!=null))}catch{}
+ return '<small>大一下申请 · 个人目标 GPA ≥ 3.50</small>'+jwLine('gpa36','成绩与资格核对',marks.length+' 门已录入 · 清单 '+(cfg.done||[]).length+'/7')+jwLine('file65','思政转入准备','接收条件与材料','1')+B('gpa36',due,'soft wide')+'<small>日期由你填写，资格和绩点口径以当年学院通知为准。</small>'
+}
 function overview39(){
  const date=today(),rows=jwLocal()||[],dow='周'+'日一二三四五六'[new Date(date+'T12:00:00').getDay()]
  let cfg={},grades=[],bc={}
@@ -2651,12 +2713,14 @@ function overview39(){
  const counts=[classes.length&&classes.length+' 节课',pending.length&&pending.length+' 项待办',minutes&&minutes+' 分钟复习'].filter(Boolean).join(' · ')
  return `<div class="top39"><button data-action="map39" class="view39"><small>${date.replaceAll('-',' . ')}　${dow}</small><h1>今日经纬</h1><span>宁波大学　/　成长航线 ↗</span><jw-earth><canvas aria-hidden="true" width="840" height="760"></canvas></jw-earth></button></div>
  <div class="quick71"><button data-action="rOpen" data-v="${esc(id)}"><small>${resume?'继续':'开始'}${label(lang)}阅读　↗</small><strong>${rTitle(id)}</strong><span class="by72">${esc(rBook(id)[2])}　·　第 ${resume?(rGet(id,{}).page||0)+1:1} 页</span></button>
- ${lang==='en'?'<button data-path76 class="plain">分级试读</button>'+B('pathEN','书架','plain'):B('rShelf','换一本','plain')}</div>
+ ${lang==='en'?''+B('pathEN','书架','plain'):B('rShelf','换一本','plain')}</div>
+ ${pulse75()}
+ <details id="goal79" style="margin:12px 0;padding:12px;border:1px solid #a7c4b58a;border-radius:14px"><summary style="cursor:pointer">思政转专业　·　路径任务 ${done} / ${tasks.length}</summary>${transfer79(rows)}${B('map39','在地球上安排下一步 ↗','primary wide')}</details>
  ${counts?B('today39',counts+'　↓','plain wide'):''}
  ${next?B('cal39',esc(next[0])+' · '+(left?'距考试 '+left+' 天':'今天考试')+'　↗','soft wide'):''}`
 }
 function home(){
- layout(`<div id="board39"><div id="summary39">${overview39()}</div><div id="slot31"><button class="soft wide" data-history74>学习记录　↗</button>${agenda31()}</div></div>`)
+ layout(`<div id="board39"><div id="summary39">${overview39()}</div><div id="slot31">${agenda31()}</div></div>`)
 }
 function growth87(){
  const runs=rGet('drill82',[]),hist=new Map(),dates=new Map(),lex=new Map()
@@ -2790,6 +2854,39 @@ function memory88(){
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-memory88]'))memory88()})
 
+const roots90=[["tantalize", "Tantalus → tantalize", "坦塔罗斯站在水里，头顶是果枝。一低头，水退了。一伸手，枝条抬高了。", "英语借他的名字表达一种折磨。想要的东西就在眼前，却偏偏得不到。", "to show someone something they want but cannot have", "The smell of fresh bread reached us through the locked bakery door.", "Someone offered us bread and we ate it.", "The smell of coffee tantalized us as we waited outside."], ["Sisyphean", "Sisyphus → Sisyphean", "西西弗斯快把巨石推到山顶，石头又滚回山脚。", "人名变成形容词。重点在反复付出却难有结果。", "requiring endless effort with little hope of success", "Every time we cleared the path, snow covered it again.", "The climb was hard, but we reached the top.", "Keeping the pavement clear became a Sisyphean task."], ["echo", "ēkhō → echo", "在奥维德笔下，厄科不能主动开口，只能重复别人最后说出的话。", "古希腊语里已有回声之义，神话将它拟人化。今天观点也可以被人呼应。", "a repeated sound, or a close repetition of an idea", "The second speaker repeated the first speaker’s concerns.", "The second speaker introduced a completely new subject.", "Her speech echoed the concerns of rural teachers."], ["panic", "Pan → panikos → panic", "想象一群旅人穿过寂静山谷，忽然一起惊逃。古希腊人把荒野中突如其来的恐惧归于牧神潘。", "从与潘有关的惊恐，到今天形容突然失去冷静。", "sudden fear that makes it hard to think clearly", "A loud crack sent the crowd running in all directions.", "Everyone calmly followed the safety instructions.", "A false alarm caused panic in the hall."], ["odyssey", "Odysseus → Odyssey → odyssey", "特洛伊战争结束了，奥德修斯却又花了十年才回到伊萨卡。", "史诗标题成为普通名词，也可以描述充满意外的漫长人生经历。", "a long journey full of changes and unexpected events", "A search for one letter took her across three continents over a decade.", "She walked the familiar path to class in five minutes.", "Finding the missing archive became a ten-year odyssey."], ["atlas", "Atlas → atlas", "神话中的阿特拉斯肩负苍天。想象他托起一整册世界地图。", "地图集的用法因墨卡托以 Atlas 命名的地图著作而流行。托起地图是记忆画面，古代神话里他托的是天。", "a book or collection of maps", "We compared maps of ancient trade routes in one volume.", "We looked up the pronunciation of a word in a dictionary.", "She opened the atlas to find Ithaca."], ["democracy", "dēmos + kratos → dēmokratia", "想象城邦广场上，公民举手表决。谁有资格站在这里？", "dēmos 指人民，kratos 指权力。古雅典公民资格有严格限制，现代民主制度也有多种形式。", "a system in which people govern directly or through elected representatives", "Citizens choose representatives in competitive elections.", "One family alone appoints every official for life.", "A democracy needs ways for citizens to question decisions."], ["aristocracy", "aristos + kratos → aristokratia", "如果有人说应让最优秀的人统治，你会先问谁来定义优秀？", "aristos 有最优秀之意。后来这个词也指世袭贵族阶层，并不保证其成员更优秀。", "a privileged upper class, especially one whose status is inherited", "A small circle of hereditary nobles controlled the estates.", "A panel was drawn at random from all residents.", "The landed aristocracy resisted the reform."], ["monarchy", "monos + arkhē → monarkhia", "王冠只有一顶。戴王冠的人是否也掌握日常行政权？", "monos 表示单一，arkhē 表示统治。现代君主立宪制中，君主可能只承担礼仪职责。", "a political system with a monarch as head of state", "A queen is head of state while an elected parliament makes laws.", "A republic elects its president every four years.", "A constitutional monarchy can also be a democracy."], ["anarchy", "an- + arkhos → anarkhia", "几个国家之间没有一个凌驾于所有国家之上的政府，但它们仍能签订条约。", "an- 表示无，arkhos 指统治者。国际关系中的无政府状态指缺乏最高权威，日常用语中也可指混乱。", "the absence of a central governing authority", "Independent states cooperate without a world government.", "A central authority issues binding orders to every province.", "International anarchy does not rule out cooperation."], ["politics", "polis → politēs → politikos", "从一座城，到城中的公民，再到公民共同决定的事务。", "这条希腊语词族线索依次表示城邦、公民、与公民有关。英语 politics 讨论公共决策和权力运作。", "the activities through which people make collective decisions and exercise power", "Residents debate how the city should spend public money.", "A technician measures the length of a cable.", "The politics of school funding affects every classroom."], ["metropolis", "mētēr + polis → mētropolis", "一座殖民城市回望出发地，会把建立它的城邦称作母城。", "mētēr 指母亲，polis 指城市或城邦。母城之义后来扩展到重要中心城市。", "a large and important city", "A port grew into a major urban centre with millions of residents.", "A small village remained home to twenty families.", "The railway transformed the port into a metropolis."]]
+function myth90(start){
+ const d=modal42('词源阅读 · Mythos','<div id="roots90" style="line-height:1.75;overflow-wrap:anywhere"></div>'),box=d.lastChild
+ function paint(html){box.innerHTML=html;d.scrollTop=0}
+ function menu(){
+ const last=new Map(rGet('myth90',[]).map(([date,i,v])=>[i,v])),miss=[...last].filter(x=>!x[1]).map(x=>x[0])
+ paint(`<div style="background:linear-gradient(135deg,#054445,#308e89);color:#fff;padding:19px;border-radius:16px"><div style="font:italic 30px Georgia">From myth to meaning</div>已练 ${last.size} / 12　·　待重练 ${miss.length}</div><p>先猜情境，再翻开词源。英文释义和例句可点词查询。</p>${miss.length?'<button id="again90" class="primary wide">重练错题与不确定项</button>':''}
+ ${roots90.map(([w],i)=>`${i===0?'<h3>Ⅰ　神话人物与故事</h3>':i===6?'<h3>Ⅱ　城邦与权力</h3>':''}<button class="jwline" data-root90="${i}"><span style="font:21px Georgia">${w}</span><small>${last.has(i)?last.get(i)?'答对':'重练':'试一试'}　›</small></button>`).join('')}`)
+ box.querySelectorAll('[data-root90]').forEach((el,i)=>el.onclick=()=>run(i))
+ if(miss.length)$('again90').onclick=()=>run(miss[0],miss.slice(1))
+ }
+ function run(i,queue){
+ const [w,path,story,link,def,a,b,ex]=roots90[i],opts=Math.random()<.5?[a,b]:[b,a]
+ paint(`<div class="between"><button id="home90" class="plain">‹ 目录</button><small>${i<6?'MYTHOLOGY':'POLITICS'}　${i+1} / 12</small></div>
+ <div style="background:#054445;color:#edf1e7;padding:18px;border-radius:16px"><div style="font:32px Georgia">${w} <button id="hear90" aria-label="听单词" style="color:#054445!important;background:#e0f2ef!important;font:15px system-ui!important;padding:8px" class="soft">听读</button></div><div style="color:#c1e6d9;margin-top:8px">${path}</div></div>
+ <p>${story}</p><b>哪种情境更适合用这个词？</b>
+ ${opts.concat('不确定').map((x,n)=>`<button class="soft wide" style="text-align:left;white-space:normal;margin-top:9px" data-pick90="${n}">${x}</button>`).join('')}<div id="ex90" aria-live="polite"></div>`)
+ $('home90').onclick=menu;$('hear90').onclick=()=>speak(w,'en')
+ const picks=box.querySelectorAll('[data-pick90]')
+ picks.forEach((el,k)=>el.onclick=()=>{
+ const ok=opts[k]===a
+ if(!rPut('myth90',[...rGet('myth90',[]),[today(),i,ok,k===2]])){alert('本机记录未保存，请检查存储空间。');return}
+ picks.forEach((e,n)=>{e.disabled=true;e.style.opacity=opts[n]===a?'1':'.55'})
+ const next=queue?queue[0]:i+1
+ $('ex90').innerHTML=`<article style="margin:12px 0;padding:16px;background:#e0f2ef;color:#054445;border-radius:14px"><b>${ok?'答对了':'已加入重练'} · ${w}</b><div class="gloss44" style="font:20px/1.5 Georgia;margin:10px 0">${def}</div>${link}<p class="gloss44" style="font:italic 19px/1.5 Georgia">${ex}</p><button id="say90" class="plain">▷ 听例句</button>　<a href="https://www.etymonline.com/word/${w}" target="_blank" rel="noopener">词源出处 ↗</a></article><button id="next90" class="primary wide">${next<12?'下一个词 →':'返回目录'}</button>`
+ $('say90').onclick=()=>speak(ex,'en');$('next90').onclick=()=>next<12?run(next,queue?.slice(1)):menu()
+ $('ex90').scrollIntoView({block:'nearest'})
+ })
+ }
+ if(Number.isInteger(start))run(start);else menu()
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-myth90]'))myth90()})
+
 function daily84(){
  const day=today(),logs=rGet('drill82',[]),done=new Set(logs.map(x=>x[1]))
  const next=j=>[0,1,2].map(k=>j*3+k).filter(i=>!done.has(i))
@@ -2820,25 +2917,26 @@ function daily84(){
  <div style="font:italic 17px/1.4 Georgia">${esc(bank82[part][0].split(' · ').slice(0,-1).join(' · '))}</div>
  <div style="display:flex;gap:5px;margin:18px 0 10px">${[0,1,2].map(k=>`<i style="height:4px;flex:1;background:${done.has(j*3+k)?'#bcf7da':'#ffffff38'}"></i>`).join('')}</div>
  <div class="between"><span>第 ${part%3+1} 节 / 3</span><button id="resume84" data-section="${part}">${ids.length?recent!=null?'继续阅读':'开始阅读':'从头重读'} →</button></div></section>
- <section class="jwglass"><div class="between"><b>今日英语</b><button class="plain" data-history74>学习记录 ↗</button></div>
- <button class="jwline" data-deep82><b>长篇阅读</b><span>${words} / 1,000 词　›</span></button>
+ <section class="jwglass"><div class="between"><b>今日英语</b><small>长文已答部分约 ${words} 词</small></div>
+ 
  ${jwLine('start','词卡练习','已练 '+q.done+' · 待练 '+q.now.length,'read')}
- ${row(80,'长难句')}${row(81,'段落论证')}
- ${jwLine('tab','英语表达',written?'已写草稿':'写一段','notes')}
- <button class="jwline" data-memory88><b>原句复习</b><span>待练 ${words88().filter(c=>c.due<=day).length} 词　›</span></button><button class="jwline" data-growth87><b>阅读成长档案</b><span>词形与重读　›</span></button><small>建议目标 · 词数按今日已答长文节数估算，同一节只计一次。专项按不同题目计数。</small></section>`
+ <details class="train75"><summary>句段训练与写作</summary>${row(80,'长难句')}${row(81,'段落论证')}
+ ${jwLine('tab','英语表达',written?'已写草稿':'写一段','notes')}</details>
+ <button class="jwline" data-myth90><b>词源阅读</b><span>希腊神话与城邦　›</span></button><button class="jwline" data-memory88><b>原句复习</b><span>待练 ${words88().filter(c=>c.due<=day).length} 词　›</span></button><button class="jwline" data-growth87><b>阅读成长档案</b><span>词形与重读　›</span></button><small>词数按今日已答长文节数估算，同一节只计一次。专项按不同题目计数。</small></section>`
 }
 function mount84(){
  const panel=document.querySelector('#main .learn29')
  if(!panel)return
  const wrap=document.createElement('div');wrap.id='today84';panel.before(wrap)
  const top=document.createElement('div');top.style.display='contents';wrap.append(top)
- const refresh=()=>{top.innerHTML=daily84();$('resume84').onclick=()=>{const i=+$('resume84').dataset.section;deep82(Array.from({length:3-i%3},(_,k)=>i+k))}}
+ const refresh=()=>{top.innerHTML=daily84();const pin=rGet('paper85',[]);if(pin[2]>=0){const jump=document.createElement('button');jump.className='soft wide';jump.id='jump78';jump.textContent='回到书签 · '+bank82[pin[2]][0]+' · 第 '+(pin[3]+1)+' 段';jump.onclick=()=>deep82([pin[2]]);top.prepend(jump)}$('resume84').onclick=()=>{const i=+$('resume84').dataset.section;deep82(Array.from({length:3-i%3},(_,k)=>i+k))}}
  refresh()
  const fold=(title,els)=>{const d=document.createElement('details');d.className='jwglass';d.innerHTML='<summary>'+title+'</summary><div class="stack"></div>';d.lastChild.append(...els);wrap.append(d)}
  const [a,b]=panel.children
  const lib=a.querySelector('[data-deep82]');lib.textContent='长篇阅读目录 ↗'
  a.querySelectorAll('[data-deep80],[data-deep81]').forEach(x=>x.remove())
- fold('阅读馆 · 书架与分级阅读',[a.querySelector('.entry29'),lib,...a.querySelectorAll('[data-pair78],[data-series77],[data-path76]')])
+ top.after(lib)
+ fold('阅读馆 · 书架与分级阅读',[a.querySelector('.entry29'),...a.querySelectorAll('[data-pair78],[data-series77],[data-path76]')])
  fold('专项训练 · 词库、测评与学习路线',[...a.children,...b.children])
  panel.remove()
  document.addEventListener('close',function update(){if(!wrap.isConnected){document.removeEventListener('close',update,true);return}if(!document.querySelector('dialog[open]'))refresh()},true)
@@ -3341,19 +3439,23 @@ function gpa36(){
 }
 
 function vault40(){
- const groups=[['双语词卡与学习记录',KEY],['原著、导入文本、词汇地图与阅读进度',rKey],['德语跟课与词卡',bcKey],['课程、日程与生涯（含财务、健康）',cwKey],['成绩与期末测算','jw.grade36','jw.finals37'],['七日复习设置','jw.calendar38'],['滴答回传记录',ddKey],['外观与简历链接','jw.display.1',apCVKey],['知识笔记与关联','jw.knowledge43'],['转专业、逐科预测与学业阶段'],['每日安排与打卡']]
- const ext69=t=>/^(memory88|paper85|margin85|drill82|drill81|drill80|drill79|pace76|texts49|input46|levels46|type45|shelf54|graph55|room60|forms61|recall61|pane67|check59:\d+-\d+|(?:line60|spot45):\d+-\d+:\d+)$/.test(t)
+ const groups=[['双语词卡与学习记录',KEY],['原著、导入文本、词汇地图与阅读进度',rKey],['德语跟课与词卡',bcKey],['课程、日程与生涯（含财务、健康）',cwKey],['成绩与期末测算','jw.grade36','jw.finals37'],['七日复习设置','jw.calendar38'],['滴答回传记录',ddKey],['外观与简历链接','jw.display.1',apCVKey],['知识笔记与关联','jw.knowledge43'],['转专业、逐科预测与学业阶段'],['每日安排与打卡'],['英语测评与草稿',rKey+'draft75',rKey+'result75']]
+ const ext69=t=>/^(reason76|myth90|memory88|paper85|margin85|drill82|drill81|drill80|drill79|pace76|texts49|input46|levels46|type45|shelf54|graph55|room60|forms61|recall61|pane67|check59:\d+-\d+|(?:line60|spot45):\d+-\d+:\d+)$/.test(t)
  const extra69=k=>!k.startsWith(rKey)?-1:/^(transfer47|plan64|route65\.[0-7])$/.test(k.slice(rKey.length))?9:/^(plan56|check56\.\d{4}-\d\d-\d\d)$/.test(k.slice(rKey.length))?10:ext69(k.slice(rKey.length))?1:-1
  const group=k=>extra69(k)>=0?extra69(k):groups.findIndex((g,i)=>i===1?k.startsWith(rKey)&&/^(en|de|saveden|savedde|term31|known32|miss41|notes42|prefs42|goal33|\d+-\d+)$/.test(k.slice(rKey.length)):g.slice(1).includes(k))
  const snapshot=()=>Object.fromEntries(Object.keys(localStorage).filter(k=>group(k)>=0).sort().map(k=>[k,localStorage.getItem(k)]))
  const dlg=document.createElement('dialog')
  dlg.id='vault40'
- dlg.innerHTML='<div class="between"><b>数据迁移</b><button id="exit40">关闭</button></div><section><small>JINGWEI　 /　 BACKUP</small><h2>换机核对 · 第 40 阶段</h2>在原设备导出，传到另一台设备后选择文件预览。<p>① 常规记录用本页的 JSON 文件迁移。<br>② 手记与照片另存为 .jw57，请到「我的 → 成长手记 → 本机存储与独立加密备份」操作。</p>两份文件都在新设备核对后，再清理旧设备。</section><label>备份口令 · 至少 10 个字符<input id="pass40" type="password" autocomplete="new-password"></label><small>请单独记住口令，遗忘后无法找回。含自选文本和个人学习记录。请在两台设备上使用同一新版。</small><button class="primary wide" id="export40">导出常规数据（不含手记）</button><details><summary>查看备份范围</summary><div id="inventory40"></div></details><hr><label>从其他设备恢复<input type="file" id="file40" accept=".json,application/json"></label><button class="soft wide" id="preview40">解密并预览</button><p role="status" id="status40"></p><div id="diff40"></div>'
+ dlg.innerHTML='<div class="between"><b>数据迁移</b><button id="exit40">关闭</button></div><section><small>JINGWEI　 /　 BACKUP</small><h2>学习数据与换机备份 · v80</h2>在原设备导出，传到另一台设备后选择文件预览。<p>① 常规记录用本页的 JSON 文件迁移。<br>② 手记与照片另存为 .jw57，请到「我的 → 成长手记 → 本机存储与独立加密备份」操作。</p>两份文件都在新设备核对后，再清理旧设备。</section><label>备份口令 · 至少 10 个字符<input id="pass40" type="password" autocomplete="new-password"></label><small>请单独记住口令，遗忘后无法找回。含自选文本和个人学习记录。请在两台设备上使用同一新版。</small><h3>跨设备续读</h3><p>先在长文段落点「读到这里」。手动传送书签、长文批注、论证笔记、原句复习与专项练习。文件含私人文字，请勿公开。两端都需使用新版。</p><button id="send78" class="primary wide">导出加密阅读包</button><h3>完整备份</h3><button class="primary wide" id="export40">导出常规数据（不含手记）</button><details><summary>查看备份范围</summary><div id="inventory40"></div></details><hr><label>接收阅读包或恢复备份<input type="file" id="file40" accept=".json,application/json"></label><button class="soft wide" id="preview40">解密并预览</button><p role="status" id="status40"></p><div id="diff40"></div>'
  document.body.append(dlg);dlg.showModal();dlg.onclose=()=>dlg.remove();$('exit40').onclick=()=>dlg.close()
  const status=$('status40'),diff=$('diff40'),enc=new TextEncoder()
  const filter=(o,i)=>Object.fromEntries(Object.entries(o).filter(([k])=>group(k)===i))
  const count=(o,i)=>Object.keys(filter(o,i)).length
  const current=snapshot()
+ const audit74=document.createElement('p')
+ audit74.id='audit74'
+ audit74.textContent='当前浏览器 · '+Object.keys(current).length+' 个常规存储项 ｜ 测评草稿'+(Object.hasOwn(current,rKey+'draft75')?'已保存':'暂无')+' ｜ 测评结果'+(Object.hasOwn(current,rKey+'result75')?'已保存':'暂无')
+ $('export40').before(audit74)
  $('inventory40').innerHTML=groups.map(([name],i)=>'<p>'+name+' · '+count(current,i)+' 个存储项</p>').join('')
  const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)}
  const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0))
@@ -3365,8 +3467,8 @@ function vault40(){
  }
  async function backup(rows,tag){
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
- const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(salt),enc.encode(JSON.stringify({time:new Date().toISOString(),version69:1,rows})))
- download('Jingwei-'+tag+'-'+Date.now()+'.json',JSON.stringify({format:'jingwei-40',salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(data))}),'application/json')
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(salt),enc.encode(JSON.stringify({time:new Date().toISOString(),version69:1,reading78:tag==="reading78",rows})))
+ download('Jingwei-'+tag+'-'+Date.now()+'.json',JSON.stringify({format:tag==='reading78'?'reading-78':'jingwei-40',salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(data))}),'application/json')
  }
  function check(k,s){
  if(group(k)<0||typeof s!=='string')return false
@@ -3379,8 +3481,13 @@ function vault40(){
  if(k.startsWith(rKey)){
  const t=k.slice(rKey.length)
  const str=v=>typeof v==='string',arr=Array.isArray,int=n=>Number.isSafeInteger(n)&&n>=0,dt=v=>str(v)&&/^\d{4}-\d\d-\d\d$/.test(v)
+ const testAnswers=v=>arr(v)&&v.length<=12&&v.every(n=>int(n)&&n<=3)
+ if(t==='draft75')return testAnswers(x)
+ if(t==='result75')return obj(x)&&dt(x.day)&&testAnswers(x.answers)&&x.answers.length===12
+ if(t==='myth90')return arr(x)&&x.every(v=>arr(v)&&v.length===4&&dt(v[0])&&int(v[1])&&v[1]<roots90.length&&typeof v[2]==='boolean'&&typeof v[3]==='boolean')
  if(t==='memory88')return arr(x)&&x.every(v=>arr(v)&&v.length===5&&dt(v[0])&&str(v[1])&&/^[a-z]+(?:'[a-z]+)*$/.test(v[1])&&int(v[2])&&v[2]<bank82.length&&int(v[3])&&v[3]<=3&&str(v[4])&&v[4].length<=800)
  if(t==='paper85')return arr(x)&&x.length===4&&int(x[0])&&x[0]>=16&&x[0]<=28&&[0,1].includes(x[1])&&((x[2]===-1&&x[3]===-1)||(int(x[2])&&x[2]<bank82.length&&int(x[3])&&x[3]<bank82[x[2]][1].split('\n\n').length))
+ if(t==='reason76')return arr(x)&&x.length<=24&&x.every(v=>arr(v)&&v.length===4&&dt(v[0])&&int(v[1])&&v[1]<bank82.length&&str(v[2])&&v[2].length<=800&&str(v[3])&&v[3].length<=1200)
  if(t==='margin85')return arr(x)&&x.every(v=>arr(v)&&v.length===3&&int(v[0])&&v[0]<bank82.length&&int(v[1])&&v[1]<bank82[v[0]][1].split('\n\n').length&&str(v[2])&&v[2].length<=4000)
  if(t==='drill82')return arr(x)&&x.every(v=>arr(v)&&v.length===4&&dt(v[0])&&int(v[1])&&v[1]>=0&&v[1]<bank82.length&&typeof v[2]==='boolean'&&typeof v[3]==='boolean')
  if(t==='drill81')return arr(x)&&x.every(v=>arr(v)&&v.length===4&&dt(v[0])&&int(v[1])&&v[1]>=0&&v[1]<bank81.length&&typeof v[2]==='boolean'&&typeof v[3]==='boolean')
@@ -3425,16 +3532,82 @@ function vault40(){
  finally{controls.forEach(e=>e.disabled=false)}
  }}
  bind('export40',async()=>{await backup(snapshot(),'backup');status.textContent='已请求下载，请确认文件已保存。'})
+ const allow78=['drill79','drill80','drill81','drill82','myth90','memory88','margin85','reason76','paper85'].map(k=>rKey+k)
+ bind('send78',async()=>{
+ const rows=Object.fromEntries(Object.entries(snapshot()).filter(([k])=>allow78.includes(k)))
+ if(!Object.keys(rows).length){status.textContent='暂时没有可传送的阅读记录。';return}
+ await backup(rows,'reading78')
+ status.textContent='请把 reading78 文件传到另一设备，在新版经纬用相同口令解密并预览。'
+ })
+ function receive78(rows,before,stamp){
+ const updates={},choices=[]
+ let added=0
+ const conflict=(title,a,b,apply)=>{
+ const label=document.createElement('label'),check=document.createElement('input')
+ check.type='checkbox';check.style.width='auto'
+ label.style.cssText='display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0'
+ label.append(check,document.createTextNode(' 采用传入版本 · '+title+'\n本机　'+a+'\n传入　'+b))
+ diff.append(label);choices.push(()=>{if(check.checked)apply()})
+ check.onchange=()=>{ready=false;$('accept78').textContent='确认合并'}
+ }
+ const mark=x=>bank82[x[2]][0]+' 第 '+(x[3]+1)+' 段'
+ for(const [k,v] of Object.entries(rows)){
+ if(!allow78.includes(k))throw Error()
+ const t=k.slice(rKey.length),src=JSON.parse(v),dst=JSON.parse(before[k]||'[]')
+ if(t==='paper85'){
+ if(src[2]<0)continue
+ const local=dst.length?dst:[19,0,-1,-1]
+ const set=()=>updates[k]=[local[0],local[1],src[2],src[3]]
+ if(local[2]<0){set();added++}
+ else if(local[2]!==src[2]||local[3]!==src[3])conflict('阅读书签',mark(local),mark(src),set)
+ continue
+ }
+ updates[k]=dst
+ if(t==='margin85'||t==='reason76'){
+ const note=t==='reason76'
+ for(const x of src){
+ const i=dst.findIndex(y=>note?y[1]===x[1]:y[0]===x[0]&&y[1]===x[1])
+ if(i<0){dst.push(x);added++;continue}
+ const show=y=>y.slice(2).join('\n')
+ if(show(dst[i])!==show(x))conflict(note?bank82[x[1]][0]:bank82[x[0]][0]+' 第 '+(x[1]+1)+' 段',show(dst[i]),show(x),()=>dst[i]=x)
+ }
+ }else{
+ const counts=new Map()
+ for(const x of dst){const id=JSON.stringify(x);counts.set(id,(counts.get(id)||0)+1)}
+ for(const x of src){const id=JSON.stringify(x),n=counts.get(id)||0;if(n)counts.set(id,n-1);else{dst.push(x);added++}}
+ if(dst.length>JSON.parse(before[k]||'[]').length)dst.sort((a,b)=>a[0].localeCompare(b[0]))
+ }
+ }
+ const summary='新增 '+added+' 条 · '+choices.length+' 处冲突。未勾选时保留本机版本。同日完全相同的练习取两端较多次数。'
+ status.textContent=summary
+ if(!added&&!choices.length)return
+ const btn=document.createElement('button');btn.id='accept78';btn.className='primary wide';btn.textContent='确认合并';diff.append(btn)
+ let ready=false
+ bind('accept78',async()=>{
+ if(JSON.stringify(snapshot())!==stamp){reset();status.textContent='记录已变化，请重新预览。';return}
+ if(!ready&&Object.keys(before).length){
+ await backup(before,'before-merge');ready=true;status.textContent='请先确认保护备份已下载。'+summary;btn.textContent='备份已保存，继续合并';return
+ }
+ choices.forEach(f=>f())
+ const delta=Object.entries(updates).map(([k,x])=>[k,JSON.stringify(x)])
+ if(!delta.every(([k,v])=>check(k,v)))throw Error()
+ try{for(const [k,v] of delta)localStorage.setItem(k,v)}
+ catch(e){for(const [k] of delta)if(!Object.hasOwn(before,k))localStorage.removeItem(k);for(const [k] of delta)if(Object.hasOwn(before,k))localStorage.setItem(k,before[k]);throw e}
+ diff.replaceChildren();status.textContent='已合并。可从学习页打开书签。';setTimeout(()=>location.reload(),850)
+ })
+ }
  bind('preview40',async()=>{
  diff.replaceChildren()
  const f=$('file40').files[0]
  if(!f||f.size>30000000){status.textContent='请选择小于 30 MB 的经纬加密文件。';return}
  const pack=JSON.parse(await f.text())
- if(pack.format!=='jingwei-40')throw Error()
+ if(!['jingwei-40','reading-78'].includes(pack.format))throw Error()
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(pack.iv)},await derive(bytes(pack.salt)),bytes(pack.data))
- const {rows,time,version69}=JSON.parse(new TextDecoder().decode(raw))
+ const {rows,time,version69,reading78}=JSON.parse(new TextDecoder().decode(raw))
  if(!rows||Array.isArray(rows)||typeof rows!=='object'||!Object.entries(rows).every(([k,s])=>check(k,s)))throw Error()
  const before=snapshot(),stamp=JSON.stringify(before)
+ if(reading78)return receive78(rows,before,stamp)
+ if(pack.format==='reading-78')throw Error()
  const legacy=version69!==1
  if(legacy)for(const [k,v] of Object.entries(before))if(extra69(k)>=0)rows[k]=v
  const books69=[...rBooks.slice(0,start49+additions49.length),...JSON.parse(rows[rKey+'texts49']||'[]')]
@@ -3443,14 +3616,14 @@ function vault40(){
  const changes=groups.map((_,i)=>i).filter(i=>count(rows,i)&&JSON.stringify(filter(rows,i))!==JSON.stringify(filter(before,i)))
  status.textContent=(legacy?'旧版文件 · 保留本机新增数据组。':'')+'备份时间 '+new Date(time).toLocaleString()+' · '+changes.length+' 组可恢复'
  if(!changes.length)return
- diff.innerHTML='<small>数字为本机 → 备份的存储项数。勾选后整组替换，组内本机独有内容会移除。空组和未选组保留。使用云同步时，请确认两台设备属于同一账号。</small>'+changes.map(i=>'<label class="choice40"><input type="checkbox" value="'+i+'">'+groups[i][0]+'　'+count(before,i)+' → '+count(rows,i)+'</label>').join('')+'<button id="apply40" class="primary wide">核对恢复范围</button>'
+ diff.innerHTML='<small>数字为本机 → 备份的存储项数。勾选后仅写入备份中存在的存储项。本机独有项保留。同名存储项会被整体覆盖，其中的单条记录不会合并。空组和未选组保留。使用云同步时，请确认两台设备属于同一账号。</small>'+changes.map(i=>'<label class="choice40"><input type="checkbox" value="'+i+'">'+groups[i][0]+'　'+count(before,i)+' → '+count(rows,i)+'</label>').join('')+'<button id="apply40" class="primary wide">核对恢复范围</button>'
  let prepared70=''
  const apply70=$('apply40')
  const describe70=()=>{
  const ids=Array.from(diff.querySelectorAll('input:checked'),x=>+x.value)
  const lost=Object.keys(before).filter(k=>ids.includes(group(k))&&!Object.hasOwn(rows,k)).length
  const replaced=Object.keys(before).filter(k=>ids.includes(group(k))&&Object.hasOwn(rows,k)&&before[k]!==rows[k]).length
- status.textContent='已选 '+ids.length+' 组 · 覆盖 '+replaced+' 项 · 移除 '+lost+' 项本机独有数据（按存储项计）'
+ status.textContent='已选 '+ids.length+' 组 · 覆盖 '+replaced+' 项 · 保留 '+lost+' 项本机独有数据（按存储项计）'
  prepared70='';apply70.textContent=Object.keys(before).length?'先下载本机保护备份':'确认恢复所选组'
  }
  diff.onchange=describe70
@@ -3465,8 +3638,10 @@ function vault40(){
  apply70.textContent='已确认文件保存，继续恢复'
  return
  }
- if(ids.includes(1)&&before[rKey+'texts49']!==rows[rKey+'texts49']&&!confirm('两台设备的自选书目不同。阅读记录按书架编号关联，请核对知识笔记来源。继续恢复？'))return
- if(!confirm('将替换 '+ids.length+' 组记录。所选组的本机独有内容会移除。')){status.textContent='已取消';return}
+ if(ids.includes(1)&&count(before,1)&&before[rKey+'texts49']!==rows[rKey+'texts49']){
+ status.textContent='两端书架不同，直接恢复可能造成批注错位。请取消勾选阅读组，或在空白浏览器中恢复。';return
+ }
+ if(!confirm('将写入 '+ids.length+' 组记录。同名存储项整项覆盖，本机独有项保留。')){status.textContent='已取消';return}
 
  if(stamp!==JSON.stringify(snapshot())){reset();status.textContent='本机数据变化，请重新预览。';return}
  const chosen=k=>ids.includes(group(k))
@@ -3474,14 +3649,14 @@ function vault40(){
  for(const k of Object.keys(from))if(chosen(k)&&!(k in to))localStorage.removeItem(k)
  for(const [k,s] of Object.entries(to))if(chosen(k))localStorage.setItem(k,s)
  }
- try{write(before,rows)}catch(e){write(snapshot(),before);throw e}
+ try{write(before,{...before,...rows})}catch(e){write(snapshot(),before);throw e}
  diff.replaceChildren();status.textContent='恢复成功，正在重新加载…'
  setTimeout(()=>location.reload(),850)
  })
  })
 }
 
-function press(k,v){if(k==='file65')return file65();if(k==='world63')return world63();if(k==='atlas62')return atlas62();if(k==='daily61')return daily61();if(k==='check59')return check59(v);
+function press(k,v){if(k==='file65')return file65(v==='1'?1:stage35);if(k==='world63')return world63();if(k==='atlas62')return atlas62();if(k==='daily61')return daily61();if(k==='check59')return check59(v);
  if(k==='journal57')return journal57()
  if(k==='plan56')return planner56()
  if(k==='room54')return room54()
@@ -3983,14 +4158,24 @@ function cwAction(k,v){
 }
 
 const jwStyle=document.createElement('style');jwStyle.textContent="body,body.de{--ink:#143849;--accent:#155865;--mut:#466573;--light:#e3f6f3;--line:#c8e2e5;--paper:#f5fbfd;color:var(--ink);background:linear-gradient(134deg,#CEF5EB,#f5fcfc 48%,#D4EBFF) fixed;min-height:100dvh}\n.logo small{font-size:11px;letter-spacing:2px}.logo svg{color:var(--accent)}\nnav,.jwglass,.card,.cwrow{background:#ffffffc9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}\n.jwglass{padding:16px;border:1px solid #fff9;border-radius:20px;min-width:0}\n.jwglass h2{font-size:18px}.jwglass label{display:block;margin:12px 0}\n.jwboard{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}\n.jwline{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;text-align:left;background:transparent;padding:14px 0;border-radius:0}\n.jwline+.jwline{border-top:1px solid var(--line)}.jwline span{font-weight:400;font-size:13px;color:var(--mut);text-align:right}\nbody[data-view=home] #sync-open{padding:15px 16px;border-radius:16px;background:#ffffffa8}\nbody .hero,body.de .hero{background:linear-gradient(115deg,#CEF5EB,#D4EBFF);color:#143849;border:1px solid #ffffffcf}\nbody .hero :is(small,.cap){color:#275967}.hero .sky{width:45%}.hero .go{color:white;background:#143849}\nbody .lang,body .lang.german{background:#ffffffbd;color:var(--ink);min-height:76px;padding:12px}\nbody .lang.on{background:#CEF5EB;color:#143849;border:1px solid #79bdb3}\nbody .lang.german.on{background:#D4EBFF;border-color:#94badf}\n.dock button{min-width:0}.dock button.on{background:#CEF5EB;color:#143849;border-radius:16px}\n[data-view=learn] .between.soft{background:#ffffffab;padding:13px 15px}\n#jwHits details{border-bottom:1px solid var(--line);padding:13px 0}summary{cursor:pointer}\n:is([data-view=reader],[data-view=article]) main :is(p,.note,.text,.passage),#jwHits p{font-size:var(--reading);line-height:1.9}\n#sync-box input[type=checkbox]{width:22px;height:22px;min-height:0;vertical-align:middle;accent-color:#155865}\n#sync-box [aria-pressed=true]{background:#cef5eb;color:#143849}\n@media(min-width:820px){body[data-view=home] :is(main,header){width:min(1120px,96%)}.jwboard{grid-template-columns:1.2fr 1fr;gap:24px}.jwboard .hero{min-height:254px}header{padding-top:28px}.dock{gap:20px}}\n@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,transform .12s}}\n.night body{color-scheme:dark;--ink:#e7f7ff;--mut:#b2cad5;--light:#244654;--line:#355461;--accent:#cef5eb;--paper:#10232d;background:#10232d;color:var(--ink)}\n.night body :is(.card,.jwglass,.cwrow,.lang:not(.on),.between.soft,#sync-open,nav,input,select,textarea,button:not(.primary,.on,.go,.plain,.jwline),.btn){background:#193642;color:#e7f7ff;border-color:#355461}\n.night body :is(.hero,.cw,.jwlab,#sync-box){background:#204355;color:#e7f7ff}\n.night body :is(.hero small,.hero .cap,.pill,.rule,.flag){color:#cef5eb;background:transparent}\n.night body :is(.primary,.go,.dock .on){background:#cef5eb;color:#143849}\n[data-view=reader] main .card[style*=\"line-height\"],[data-view=article] main .card p[style]{font-size:var(--reading)!important;line-height:1.9!important}\n.night body main button.readToken{color:inherit;background:transparent}\n[data-view=learn] main .stack>.between.soft{margin:0;border-radius:0;border-bottom:1px solid var(--line);background:transparent;padding-inline:4px}\n[data-view=learn] main>.stack{gap:9px}\n.jwline b{min-width:0;overflow-wrap:anywhere}.jwline span{max-width:60%}\n";document.head.append(jwStyle);
-const jwRoots=['home','learn','career','knowledge','mine','atlas'],jwTitles=['今日','学习','生涯','知识','我的','地图'];
+const jwRoots=['home','learn','career','knowledge','mine','atlas'],jwTitles=['今日','学习','生涯','知识','我的','生涯地图'];
 let jwFrom='home';
 paths.sphere30='M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2';paths.person='M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0';
 paths.case7='M3 7H21V20H3ZM9 7V4H15V7M3 12Q12 16 21 12M12 13V16';
 paths.pages7='M3 4H9Q12 4 12 7Q12 4 15 4H21V19H15Q12 19 12 21Q12 19 9 19H3ZM12 7V21';
 function studio67(){
  if(!$('edition72')){
- const sheet=document.createElement('style');sheet.id='edition72';sheet.textContent=`html:not(.night) body:is([data-view=home],[data-view=learn],[data-view=mine],[data-view=knowledge],[data-view=career],[data-view=atlas],[data-view=rShelf]){
+ const sheet=document.createElement('style');sheet.id='edition72';sheet.textContent=`
+#main .pulse75{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:15px 0;background:transparent;color:inherit;text-align:left;width:100%;border-radius:0;border-bottom:1px solid #a7c4b566}
+.pulse75 small{display:block;font-size:12px;margin-top:5px}
+.week75{display:flex;gap:clamp(4px,1vw,10px);align-items:end;font:11px Georgia}
+.week75 i{background:#308e89;display:block;border-radius:4px;margin:0 auto 5px;width:9px}
+#main .train75 summary{padding:14px 0;cursor:pointer;font-weight:600}
+#main .me75 h2{font-size:15px;letter-spacing:.1em;border-bottom:1px solid #a7c4b589;padding-bottom:10px;margin:20px 0 0}
+#main #today84{display:grid;gap:12px;min-width:0}
+#main #today84>button{width:100%;min-height:44px}
+@media(max-width:360px){#main .pulse75{flex-wrap:wrap}.week75{gap:4px}}
+html:not(.night) body:is([data-view=home],[data-view=learn],[data-view=mine],[data-view=knowledge],[data-view=career],[data-view=atlas],[data-view=rShelf]){
  background:#fafbf8!important;--ink:#193f36;--mut:#526d64;--light:#e0f2ef;--accent:#116960;color:#193f36!important}
 body #head .logo{letter-spacing:.08em}
 body #head .logo small{font:12px Georgia;letter-spacing:.18em}
@@ -4061,7 +4246,7 @@ function jwFrame(){
  document.body.dataset.view=tab;
  $('head').innerHTML=(root?'<div class="inline logo">'+osMark()+' 经纬 <small>JINGWEI</small></div>':I('back','back','','返回')+'<b>'+jwTitles[jwRoots.indexOf(jwFrom)]+' / '+(tab==='career'?cwKind:tab==='bili13'?'德语':label(lang))+'</b>')+
  '<div class="inline">'+(tab==='learn'||tab==='library'?I('add','plus','','添加词条'):'')+I('settings','more','','设置与备份')+'</div>';
- $('nav').innerHTML=[0,1,3,5,4].map(i=>jwRoots[i]).map(k=>{const i=jwRoots.indexOf(k);return B('tab',icon(['home','book','case7','pages7','person','sphere30'][i],21)+(i===5?'经纬':jwTitles[i]),(jwFrom===k||i===5&&jwFrom==='career')?'on':'',k)}).join('');
+ $('nav').innerHTML=[0,1,3,5,4].map(i=>jwRoots[i]).map(k=>{const i=jwRoots.indexOf(k);return B('tab',icon(['home','book','case7','pages7','person','sphere30'][i],21)+(i===5?'生涯':jwTitles[i]),(jwFrom===k||i===5&&jwFrom==='career')?'on':'',k)}).join('');
  $('nav').querySelector('.on')?.setAttribute('aria-current','page');
  document.title='经纬 · '+jwTitles[jwRoots.indexOf(jwFrom)];
 }
@@ -4083,6 +4268,179 @@ function jwSync(){
 }
 const types43=['研究问题','论文选题','研究设计','文献精读','三语术语','课程论文','课堂汇报','政治学概念','教育学概念','课堂笔记','个人思考']
 function valid43(a){return Array.isArray(a)&&a.every(x=>x&&typeof x.id==='string'&&types43.includes(x.type)&&typeof x.title==='string'&&typeof x.body==='string'&&['links','tags'].every(k=>Array.isArray(x[k])&&x[k].every(t=>typeof t==='string')))}
+function zip91(entries){
+ const enc=new TextEncoder(),chunks=[],dir=[]
+ let off=0,size=0
+ function header(...fields){let bytes=[];for(let [n,w] of fields)while(w--){bytes.push(n&255);n>>>=8}return Uint8Array.from(bytes)}
+ for(const [name,text] of entries){
+ const path=enc.encode('Jingwei64/'+name+'.md'),data=enc.encode(text)
+ let crc=-1
+ for(const x of data){crc^=x;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const common=[[20,2],[2048,2],[0,2],[0,2],[33,2],[~crc,4],[data.length,4],[data.length,4],[path.length,2],[0,2]]
+ const h=header([0x04034b50,4],...common),c=header([0x02014b50,4],[20,2],...common,[0,10],[off,4])
+ chunks.push(h,path,data);dir.push(c,path);off+=h.length+path.length+data.length;size+=c.length+path.length
+ }
+ return new Blob([...chunks,...dir,header([0x06054b50,4],[0,4],[entries.length,2],[entries.length,2],[size,4],[off,4],[0,2])],{type:'application/zip'})
+}
+function bridge91(cards){
+ const ideas77=rGet('reason76',[])
+ const margins=rGet('margin85',[])
+ const d=modal42('经纬 → Obsidian',`<p>12 张词源卡 · 24 节阅读 · 2 个主题 · 1 份索引</p>
+ <label><input type="checkbox" style="width:auto" id="ideas77" ${ideas77.length?'':'disabled'}> 附带论证笔记（${ideas77.length} 节）</label><p>每篇长文合成一份笔记，链接三节原文和词源。修改后另存新版，旧版保留。导出文件未加密。</p><label><input style="width:auto" type="checkbox" id="private91"> 附带个人批注（${margins.length}）和自建笔记（${cards.length}）</label>
+ <p>另含 6 篇跨学科导读与复盘页</p><label><input id="history64" type="checkbox" style="width:auto"> 附带长篇阅读答题记录（每次一篇）</label><h3>只补新笔记</h3><p>可选取旧笔记文件夹，本机比对 Markdown 标识和文件名。已存在的笔记会跳过，包括后来修改的内容。新批注单独保存。</p>
+ <input style="max-width:100%" id="old91" type="file" multiple webkitdirectory>
+ <p id="stat91" role="status">首次导出请解压至空文件夹。已有库请先比对，复制时跳过重名文件。此功能不自动同步。</p><button id="go91" class="wide">导出 Markdown 压缩包</button>`)
+ const go=$('go91'),status=$('stat91'),old=$('old91'),priv=$('private91')
+ const norm=x=>x.normalize('NFC').toLowerCase()
+ const direct=document.createElement('button')
+ direct.className='wide';direct.id='direct65';direct.textContent='选择本地经纬文件夹并核对'
+ const hint=document.createElement('p')
+ hint.textContent='Windows Chrome / Edge 可直接写入。请在 Obsidian 库内选择专用的经纬文件夹。只检查该目录和子目录，忽略隐藏项。下方文件选择仅用于 ZIP 导出。'
+ old.before(hint)
+ if(typeof window.showDirectoryPicker==='function')hint.after(direct)
+ else hint.textContent='当前浏览器请使用 ZIP 导出。'
+ async function scan(dir,files){
+ for await(const h of dir.values()){
+ if(!d.open)throw new DOMException('已取消','AbortError')
+ if(h.name.startsWith('.'))continue
+ if(h.kind==='directory')await scan(h,files)
+ else if(/\.md$/i.test(h.name))files.push(await h.getFile())
+ }
+ }
+ const send=document.createElement('button')
+ send.id='send69';send.className='wide';send.textContent='发送到经纬待导入'
+ direct.before(send)
+ let folder
+ send.onclick=()=>run(false,true)
+ direct.onclick=()=>run(true)
+ go.onclick=()=>run(false)
+ async function run(local,queue=false){
+ let written=0
+ const history=d.querySelector('#history64')
+ for(const el of [send,direct,priv,history,old])el.disabled=true
+ go.disabled=true
+ try{
+ const names=new Map(),ids=new Map(),notes=new Map(),all=priv.checked
+ if(queue&&!folder){
+ const selected=await window.showDirectoryPicker({id:'inbox69',mode:'readwrite',startIn:'downloads'})
+ if(selected.name!=='经纬待导入')throw Error('请选择下载目录里的「经纬待导入」。')
+ folder=selected
+ }
+ const dir=local?await window.showDirectoryPicker({id:'jingwei65',mode:'readwrite'}):null
+ const files=local||queue?[]:Array.from(old.files).filter(f=>/\.md$/i.test(f.name))
+ if(local){
+ status.textContent='正在读取目录…'
+ await scan(dir,files)
+ }
+ status.textContent='正在核对 '+files.length+' 个文件…'
+ for(const file of files){
+ const name=file.name.slice(0,-3),key=norm(name)
+ const text=await file.slice(0,16384).text()
+ const id=text.match(/^---\r?\n([\s\S]*?)\r?\n---/u)?.[1].match(/^jw_id:\s*["']?([\w.-]+)/m)?.[1]
+ if(id&&ids.has(id))throw Error('重复标识 '+id+'，请先核对旧库。')
+ if(id)ids.set(id,name)
+ names.set(key,names.has(key)?null:{name,id})
+ }
+ const add=(id,name,title,body)=>{
+ if(notes.has(id))throw Error('存在重复笔记标识 '+id)
+ const dest=ids.get(id)||name,key=norm(dest),hit=names.get(key)
+ if(hit===null||hit?.id&&hit.id!==id||/[#|\[\]^]/.test(dest))throw Error('文件名冲突或无法链接，请检查 '+dest)
+ notes.set(id,{name:hit?.name||dest,title,body,skip:!!hit})
+ }
+ const link=id=>'[['+notes.get(id).name+'|'+notes.get(id).title.replace(/[\[\]|\r\n]/g,' ') +']]'
+ const home='jw.index.63',groups=['神话与词义','城邦与权力'],lex=i=>'jw.lex.en.'+roots90[i][0].toLowerCase()
+ const books=['seat','street','dewey','mill','veblen','rousseau','tocqueville','hobbes']
+ const read=i=>'jw.read.'+books[Math.floor(i/3)]+'.'+(i%3+1)
+ const bullets=keys=>keys.map(id=>'- '+link(id)).join('\n')
+ add(home,'经纬63-入口','经纬 · 词源与阅读',()=>[link(route),'先读一节，再用自己的话写下作者的主张和依据。','## 词源',bullets(['jw.group.0','jw.group.1']),'## 长篇阅读',...books.map((_,k)=>bullets([0,1,2].map(n=>read(3*k+n)))),...(all?['## 个人记录',bullets([...notes.keys()].filter(x=>x.startsWith('jw.mine.')))]:[])].join('\n\n'))
+ groups.forEach((g,k)=>add('jw.group.'+k,g,g,()=>link(home)+'\n\n'+bullets(Array.from({length:6},(_,j)=>lex(6*k+j)))))
+ roots90.forEach(([w,path,story,meaning,en,a,b,ex],i)=>add(lex(i),'JW61-'+w,w,()=>[link('jw.group.'+Math.floor(i/6)),path,story,meaning,'> '+en,ex,'对读 · '+link(lex(i%6===5?i-5:i+1))].join('\n\n')))
+ bank82.forEach(([title,body,q,a,b,v,f,r,h],i)=>add(read(i),read(i),title,()=>[link(home),i<6?'经纬 · 阅读练习':'[Project Gutenberg 原书](https://www.gutenberg.org/ebooks/'+[852,34901,833,46333,815,3207][Math.floor(i/3)-2]+')',body,'## 读懂论证',q,v,f,r,'> [!tip]- 核对理解\n> '+a+'\n> '+h,i%3<2?'下一节 · '+link(read(i+1)):'本组结束'].join('\n\n')))
+ const route='jw.route.64',step=n=>'jw.unit.64.'+n
+ const units=[
+ ['回声与独立判断','在奥维德《变形记》第三卷中，Echo 只能复述别人话语的末尾。希腊语 ēkhō 有声音、回响之义。神话让词义变得可见。\n\n**echo** · to repeat a sound or an idea\n\nTen posts echoed one report. 十篇帖子可能只有一个消息源。这里借回声讨论证据，和民主一词没有同源关系。\n\n若十篇报道都引用同一份调查，你会去核对哪一份材料？',[2,5]],
+ ['人数与权力','**democracy** · a system in which political power rests with the people\n\n希腊语 dēmos（人民）与 kratos（权力、统治）组合成 dēmokratia。对读 monarchy 中的 monos（单一）和 arkhē（统治）。\n\n谁有权决定？决定有多可靠？这两个问题可以有不同的答案。\n\n假设全班投票决定图书馆开放时间，末班车时间会因票数改变吗？',[6,8,10]],
+ ['密尔的假设','《论自由》第二章，第二节选段。先找到主句 it would make some difference。\n\n> Were an opinion a personal possession of no value except to the owner …\n\n**Were an opinion** 还原成 If an opinion were。**of no value except to the owner** 修饰 possession。\n\n假如一种意见只对持有者有价值，而且阻碍他享有这种意见只会伤害他本人，那么受害的是几个人还是很多人，就会有些区别。\n\n**injury** · harm done to someone. 这里的伤害可以是失去表达机会。\n\n下一句以 But 转折。密尔接下来要质疑哪个假设？',[]],
+ ['压制错误意见的代价','即使一个观点是错的，反驳它的人也可能因此更清楚地理解自己为何正确。若观点是对的，沉默又会让听众失去纠错的机会。\n\n**dissent** · to disagree with a view that others accept\n\n练习情境：班级投票支持延长自习室开放时间。只有一人提到末班车。若他看错了时刻表，讨论这条异议还有什么价值？\n\n> [!tip]- 一种可能的回答\n> 查证时刻表能让大家说明哪些线路仍在运行，也可能发现有些同学需要换乘。异议有讨论价值，提出者仍可能判断错误。',[6]],
+ ['个人复盘','复制本页，用日期命名。只填写实际发生的学习。\n\n- 日期与经纬篇目\n- 我最初怎样理解这句话\n- 哪个词或转折改变了我的判断\n- 作者的主张和依据\n- 我能想到的反例\n- [ ] 明天合上原文，用两句英语复述两个分支\n- [ ] 一周后，用新的校园案例解释这段论证',[]]]
+ add(route,'00 经纬64 知识地图','从回声到异议',()=>['第一课 · 很多人说同一句话，能说明什么？',bullets(units.map((_,i)=>step(i))),link(home),'经纬的阅读答题记录可在导出时单独勾选。已导出的记录按原始条目去重。'].join('\n\n'))
+ units.forEach(([title,body,words],i)=>add(step(i),'经纬64-'+(i+1)+' '+title,title,()=>[link(route),body,bullets(words.map(lex)),i>=2?'原著对读 · '+link(read(10)):'',i<4?'下一步 → '+link(step(i+1)):link(home)].filter(Boolean).join('\n\n')))
+ if(history.checked){
+ const seen=new Map()
+ for(const [date,i,ok,skip] of rGet('drill82',[])){
+ if(!bank82[i]||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue
+ const base='jw.log.'+date+'.'+read(i)+'.'+(skip?'skip':ok?'yes':'no')
+ const n=(seen.get(base)||0)+1;seen.set(base,n)
+ const id=base+'.'+n
+ add(id,id,date+' · '+bank82[i][0],()=>[link(route),link(read(i)),skip?'未作答':ok?'答对':'答错','复盘 · '+link(step(4))].join('\n\n'))
+ }
+ }
+ if(all){
+ const quote=t=>String(t).split(/\r?\n/).map(x=>'> '+x).join('\n')
+ for(const [i,n,t] of margins){
+ const id='jw.mine.'+read(i)+'.p'+(n+1)
+ add(id,id,bank82[i][0]+' 第 '+(n+1)+' 段批注',()=>link(read(i))+'\n\n'+quote(t))
+ }
+ const mine=x=>'jw.mine.note.'+Array.from(new TextEncoder().encode(String(x.id)),n=>n.toString(16).padStart(2,'0')).join('')
+ for(const x of cards)add(mine(x),mine(x),x.title||'研究手记',()=>[link(home),...x.tags.filter(t=>/^长篇[0-9]+$/.test(t)&&bank82[+t.slice(2)]).map(t=>link(read(+t.slice(2)))),quote(x.body),bullets(cards.filter(y=>x.links?.includes(y.id)).map(mine))].join('\n\n'))
+ }
+ if($('ideas77').checked){
+ const rows=ideas77.slice().sort((a,b)=>a[1]-b[1])
+ for(let j=0;j<8;j++){
+ const parts=rows.filter(x=>Math.floor(x[1]/3)===j)
+ if(!parts.length)continue
+ const [topic,root,why]=topic77(3*j)
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(parts)))
+ const version=Array.from(new Uint8Array(digest).slice(0,10),b=>b.toString(16).padStart(2,'0')).join('')
+ const id='jw.mine.argument.'+books[j]+'.'+version
+ const literal=t=>t?'~~~text\n'+t.replace(/^([ \t]*)~~~/gm,'$1~​~~')+'\n~~~':'尚未填写'
+ add(id,id,'论证笔记 · '+bank82[3*j][0].split(' · ')[0],()=>[
+ link(home),'## '+topic,'词源联想 · '+link(lex(root)),why,
+ ...[0,1,2].map(n=>{
+ const i=j*3+n,x=parts.find(v=>v[1]===i)
+ return ['## 第 '+(n+1)+' 节',link(read(i)),bank82[i][7],...(x?['记录日期 '+x[0],'### 我的观点',literal(x[2]),'### 原文依据与解释',literal(x[3])]:['尚未记录'])].join('\n\n')
+ }),'## 全文复盘','最后一节怎样回应开头的问题？'
+ ].join('\n\n'))
+ }
+ }
+ const entries=[]
+ for(const [id,x] of notes)if(!x.skip)entries.push([x.name,'---\njw_id: '+id+'\ntags: [jingwei]\n---\n# '+x.title.replace(/[\r\n]/g,' ')+'\n\n'+x.body()+'\n'])
+ status.textContent='新增 '+entries.length+' 篇，跳过 '+(notes.size-entries.length)+' 篇。'+(entries.length?'解压后复制新增文件，原笔记保持不变。':'无需下载。')
+ if(queue){
+ if(!d.open)return
+ const pack=zip91(entries)
+ if(entries.length>65000||pack.size>50000000)throw Error('包过大，请减少选项。')
+ if(!confirm('将 '+entries.length+' 篇发送到「经纬待导入」。论证笔记 '+($('ideas77').checked?'是':'否')+'，个人笔记和批注 '+(all?'是':'否')+'，答题记录 '+(history.checked?'是':'否')+'。连接器将跳过已有笔记。')){status.textContent='已取消';return}
+ const name='Jingwei69-'+crypto.randomUUID()+'.zip'
+ const file=await folder.getFileHandle(name,{create:true})
+ const stream=await file.createWritable()
+ try{await stream.write(pack);await stream.close()}catch(e){await stream.abort().catch(()=>{});throw e}
+ status.textContent='已投递 '+entries.length+' 篇至待导入目录。连接器运行时约每 30 秒检查一次。请在 Obsidian 核对，网页无法确认入库或手机同步。'
+ return
+ }
+ if(local&&entries.length){
+ if(!d.open||!confirm('向「'+dir.name+'」新增 '+entries.length+' 篇，跳过 '+(notes.size-entries.length)+' 篇。论证笔记 '+($('ideas77').checked?'已选':'未选')+'，个人笔记和批注'+(all?'已选':'未选')+'，答题记录'+(history.checked?'已选':'未选')+'。请确认同步已完成。')){status.textContent='已取消，没有写入。';return}
+ const batch='经纬-'+today()+'-'+crypto.randomUUID()
+ const out=await dir.getDirectoryHandle(batch,{create:true})
+ for(const [name,text] of entries){
+ if(!d.open)throw new DOMException('已取消','AbortError')
+ try{await out.getFileHandle(name+'.md');throw Error('已存在 '+name)}catch(e){if(e.name!=='NotFoundError')throw e}
+ const file=await out.getFileHandle(name+'.md',{create:true})
+ const stream=await file.createWritable()
+ try{await stream.write(text);await stream.close()}catch(e){await stream.abort().catch(()=>{});throw e}
+ written++
+ status.textContent='正在写入 '+written+' / '+entries.length
+ }
+ status.textContent='已新增 '+written+' 篇，跳过 '+(notes.size-written)+' 篇。请在 Obsidian 搜索「00 经纬64 知识地图」。'
+ return
+ }
+ if(entries.length){
+ const a=document.createElement('a');a.href=URL.createObjectURL(zip91(entries));a.download='Jingwei64-'+today()+'.zip';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ }catch(e){if(queue)folder=null;status.textContent='已停止，已写入 '+written+' 篇。'+e.message+' 可重新核对或使用 ZIP。'}finally{for(const el of [go,send,direct,priv,history,old])el.disabled=false}
+ }
+}
+
 function knowledge(){
  const key43='jw.knowledge43',stamp=localStorage.getItem(key43),cards=JSON.parse(stamp||'[]'),list=cards.slice(),rows=jwLocal()
  const add=(id,type,title,body,x)=>list.push({id,type,title,body,x,links:[],tags:[]})
@@ -4247,6 +4605,33 @@ function knowledge(){
 
  hero.className='between'
  hero.innerHTML='<b>知识库 · '+cards.length+' 张笔记</b><button class="soft" id="new43">＋ 笔记</button>'
+ const bridgeButton=document.createElement('button')
+ bridgeButton.className='soft';bridgeButton.id='bridge91';bridgeButton.textContent='Obsidian';bridgeButton.onclick=()=>bridge91(cards);hero.append(bridgeButton);hero.style.flexWrap='wrap'
+ const daily=document.createElement('button')
+ daily.className='soft';daily.id='daily66';daily.textContent='学习档案';hero.prepend(daily)
+ daily.onclick=()=>{
+ const logs=rGet('drill82',[]).filter(x=>bank82[x[1]])
+ const days=[...new Set([today(),...logs.map(x=>x[0]),...cards.flatMap(c=>c.tags.filter(t=>/^复盘-\d{4}-\d\d-\d\d$/.test(t)).map(t=>t.slice(3)))])].sort().reverse()
+ const d=modal42('学习档案',`<small>长篇阅读 · 本机答题与个人复盘</small><select class="wide" aria-label="记录日期" id="day66">${days.map(t=>'<option>'+esc(t)+'</option>').join('')}</select><div id="view66" style="overflow-wrap:anywhere"></div>`)
+ function drawDay(){
+ const date=$('day66').value,tag='复盘-'+date,rows=logs.filter(x=>x[0]===date),ids=[...new Set(rows.map(x=>x[1]))],notes=cards.filter(x=>x.tags.includes(tag))
+ const answer=rows.filter(x=>!x[3]),miss=ids.filter(i=>{const r=rows.filter(x=>x[1]===i).at(-1);return r[3]||!r[2]})
+ $('view66').innerHTML=`<section style="background:#054445;color:#edf1e7;padding:18px;border-radius:16px;margin:12px 0">涉及 ${ids.length} 节　作答 ${answer.length} 次　答对 ${answer.filter(x=>x[2]).length} 次<br>跳过 ${rows.length-answer.length} 次　建议重读 ${miss.length} 节</section>`+
+ (ids.length?[...miss,...ids.filter(i=>!miss.includes(i))].map(i=>{const [title,body,q,a,b,v,f,r,h]=bank82[i]
+ return `<details style="padding:12px 0;border-bottom:1px solid #a7c4b5"><summary>${esc(title)}<br><small>${rows.filter(x=>x[1]===i).map(x=>x[3]?'跳过':x[2]?'答对':'答错').join(' → ')}</small></summary><p>${esc(q)}</p><p style="white-space:pre-line;font:18px/1.65 Georgia">${esc(body)}</p><details><summary>看句法与论证</summary><p>${[f,r,h].map(esc).join('<br>')}</p></details><button class="soft wide" data-study="${i}">写本节复盘</button></details>`}).join(''):'<p>这一天没有长篇答题记录。可以先写下今天读到的一句话。</p>')+
+ '<h3>个人复盘</h3>'+notes.map((n,j)=>'<button class="soft wide" data-review="'+j+'">'+esc(n.title)+'</button>').join('')+'<button class="wide" data-study="-1">＋ 写当天复盘</button><p>保留日期标签，便于按天查找。归档到 Obsidian 时勾选个人批注与自建笔记。要保留观点变化，请另写新篇。</p>'
+ }
+ $('day66').onchange=drawDay
+ $('view66').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const date=$('day66').value,tag='复盘-'+date
+ d.close()
+ if(b.dataset.review!==undefined)return show(cards.filter(x=>x.tags.includes(tag))[+b.dataset.review])
+ const i=+b.dataset.study
+ edit(null,null,{type:'个人思考',title:date+' · '+(bank82[i]?.[0]||'阅读复盘'),tags:[tag,...(i>=0?['长篇'+i]:[])],body:'作者主张与依据\n\n我原来的理解\n\n改变判断的原句或转折\n\n联想到的概念与反例\n\n下次想核对的问题\n'})
+ }
+ $('day66').value=logs.map(x=>x[0]).sort().at(-1)||today();drawDay()
+ }
  function start52(type,title='',tags=[]){
  edit(null,null,{type,title,tags,body:formats52[type].map(s=>s+'：').join('\n\n')})
  }
@@ -4345,7 +4730,7 @@ function knowledge(){
  $('jwFind').value=topic44;topic44='';$('new43').onclick=()=>edit();$('jwFind').oninput=$('type43').onchange=$('tag43').onchange=find;find()
 }
 async function journal57(){
- const types=['日记','朋友圈','重要节点'],places=['不关联地图','杭州 · 塘栖中学','宁波 · 宁波大学','杭州 · 浙大意向','德国 · 长期规划']
+ const types=['日记','朋友圈','重要节点'],places=['不关联地图','杭州 · 塘栖中学','宁波 · 宁波大学','杭州 · 浙大意向','柏林 · 博士意向']
  const d=modal42('成长手记',`<style>
  #journal57{width:min(94vw,700px);background:#f6faf4;color:#34594c}
  .j57 input,.j57 select,.j57 textarea{display:block;width:100%;min-width:0;box-sizing:border-box;font:16px/1.5 system-ui;border:1px solid #a7c4b566;border-radius:12px;background:white;color:#25493e;padding:10px;margin:6px 0}
@@ -4533,7 +4918,7 @@ async function journal57(){
 }
 
 function mine(){
- layout('<h1>我的</h1>'+B('journal57','成长手记　·　个人时间轴 ↗','primary wide')+'<section class="jwglass">'+jwLine('vault40','加密备份与恢复','手记和照片需单独备份')+jwLine('apOpen','Apple 联动','滴答清单、日历与快捷指令')+jwSync()+'<button class="soft wide" data-history74>学习记录　·　按日期回看</button>'+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('settings','学习设置与备份')+ '<details><summary>分项导出与合并</summary>'+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</details></section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · OS 2.0　偏好仅保存在本机</small>');
+ layout('<h1>我的</h1><section class="jwglass me75"><h2>记录与复盘</h2><button class="jwline" data-history74><b>学习记录</b><span>按日期回看　›</span></button>'+jwLine('tab','学习复盘','进度与统计','stats')+jwLine('journal57','成长手记','个人时间轴')+'<h2>数据与设备</h2>'+jwLine('vault40','跨设备续读与加密备份','手记和照片单独备份')+jwSync()+jwLine('apOpen','Apple 联动','日历与快捷指令')+jwLine('settings','学习设置与备份')+ '<details><summary>分项导出与合并</summary>'+jwLine('export','导出双语进度','JSON')+jwLine('merge','合并双语备份')+jwLine('cwOpen','生涯备份','在生涯页底部')+'</details></section><section class="jwglass"><h2>阅读与外观</h2><label>配色<select id="jwTheme"><option value="light">浅色</option><option value="dark">深色</option><option value="auto">跟随系统</option></select></label><label>阅读字号<select id="jwSize"><option>16</option><option>18</option><option>20</option><option>22</option></select></label></section><small>经纬 · OS 2.0　偏好仅保存在本机</small>');
  for(const id of ['jwTheme','jwSize']){
   $(id).value=jwPrefs[id];
   $(id).onchange=()=>{jwPrefs[id]=$(id).value;jwApply();try{localStorage.setItem('jw.display.1',JSON.stringify(jwPrefs))}catch{toast('本次生效，未能保存偏好')}}

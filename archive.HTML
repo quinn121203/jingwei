@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy"
+content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>经纬 · 学习档案</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#EDF1E7;
+  color:#34594C;
+  font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;
+  line-height:1.8;
+}
+main{
+  max-width:860px;
+  margin:auto;
+  padding:40px 20px 100px;
+}
+a{color:#308E89;text-decoration:none}
+h1{
+  font-size:36px;
+  font-weight:500;
+  margin:20px 0 4px;
+  letter-spacing:3px;
+  color:#054445;
+}
+.subtitle{
+  font-family:Georgia,serif;
+  letter-spacing:3px;
+  font-size:12px;
+}
+.hero{
+  background:linear-gradient(135deg,#054445,#308E89);
+  border-radius:24px;
+  padding:26px;
+  color:white;
+  margin:24px 0;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-top:20px;
+}
+.stats b{
+  display:block;
+  font:32px Georgia,serif;
+}
+.stats small{opacity:.85}
+.card{
+  background:rgba(255,255,255,.72);
+  border:1px solid #ffffff;
+  padding:22px;
+  border-radius:20px;
+  margin:16px 0;
+}
+h2{font-size:19px;font-weight:600;margin:0 0 14px}
+button{
+  border:none;
+  background:#054445;
+  color:white;
+  padding:14px 20px;
+  border-radius:13px;
+  font-size:15px;
+  cursor:pointer;
+  width:100%;
+  margin-top:14px;
+}
+button:disabled{opacity:.4}
+button:hover{background:#308E89}
+details{border-bottom:1px solid #A7C4B566;padding:14px 0}
+summary{cursor:pointer;font-weight:500}
+.row{
+  padding:10px 0;
+  font-size:14px;
+  overflow-wrap:anywhere;
+}
+.muted{font-size:13px;color:#607E7B}
+.bar{
+  height:8px;
+  background:#E0F2EF;
+  border-radius:10px;
+  overflow:hidden;
+}
+.fill{
+  height:100%;
+  background:#308E89;
+  border-radius:10px;
+}
+label{font-size:14px}
+#msg{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:500px){
+  h1{font-size:30px}
+  .stats b{font-size:26px}
+  .hero,.card{padding:18px}
+  main{padding-top:25px}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<a href="./">← 返回经纬</a>
+
+<h1>学习档案</h1>
+<div class="subtitle">JINGWEI · LEARNING ARCHIVE</div>
+
+<section class="hero">
+  <small>你的学习轨迹</small>
+  <div class="stats">
+    <div><b id="days">0</b><small>学习天数</small></div>
+    <div><b id="words">0</b><small>词卡评分</small></div>
+    <div><b id="reads">0</b><small>阅读首答</small></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>阅读理解趋势</h2>
+  <div id="weeks"></div>
+  <p class="muted">
+    每个阅读章节仅计算首次实际作答。
+    跳过与重复练习不计入首次正确率。
+  </p>
+</section>
+
+<section class="card">
+  <h2>Obsidian 知识归档</h2>
+  <label>
+    <input type="checkbox" id="notes">
+    包含个人阅读批注
+  </label>
+  <button id="save" disabled>
+    导出学习档案 · Markdown
+  </button>
+  <p id="msg" role="status"></p>
+  <p class="muted">
+    电脑端请选择 Obsidian 知识库中的
+    「经纬 → 01 每日学习」文件夹。
+    不支持文件夹选择的浏览器将下载 Markdown 文件。
+  </p>
+</section>
+
+<section class="card">
+  <h2>每日学习记录</h2>
+  <div id="records"></div>
+</section>
+
+<p class="muted">
+  本页面只读取当前浏览器保存的经纬学习记录，
+  不修改原始进度，不上传个人数据。
+</p>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let markdown='';
+
+function read(key){
+  return JSON.parse(
+    localStorage.getItem('jingwei.reader.28.'+key)||'[]'
+  );
+}
+
+function make(tag,text,cls){
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+}
+
+function render(){
+
+  const state=JSON.parse(
+    localStorage.getItem('jw.public.study.1')||'{}'
+  );
+
+  const logs=state.log||[];
+  const reading=read('drill82');
+  const memory=read('memory88');
+  const margins=read('margin85');
+
+  const days=new Map();
+  const weeks=new Map();
+  const seen=new Set();
+
+  const books=[
+    'The Price of a Free Seat',
+    'Who Speaks for a Quiet Street?',
+    '杜威《民主与教育》',
+    '密尔《论自由》',
+    '凡勃伦《有闲阶级论》',
+    '卢梭《社会契约论》',
+    '托克维尔《论美国的民主》',
+    '霍布斯《利维坦》'
+  ];
+
+  function title(i){
+    return (books[Math.floor(i/3)]||'阅读篇目 '+i)
+      +' · 第'+(i%3+1)+'节';
+  }
+
+  function add(date,text){
+    if(!days.has(date))days.set(date,[]);
+    days.get(date).push(text);
+  }
+
+  const ratings={
+    again:'需要再学',
+    hard:'较困难',
+    good:'记得',
+    easy:'轻松'
+  };
+
+  for(const x of logs){
+    if(!x.d)continue;
+    add(x.d,'词卡 · '+x.id+' · '+(ratings[x.r]||x.r));
+  }
+
+  for(const [date,i,ok,skip] of reading){
+
+    const first=!skip&&!seen.has(i);
+
+    add(
+      date,
+      title(i)+' · '+
+      (skip?'跳过':
+      (first?'首答':'重答')+
+      (ok?'正确':'错误'))
+    );
+
+    if(!first)continue;
+
+    seen.add(i);
+
+    const t=new Date(date+'T00:00:00Z');
+
+    if(!Number.isFinite(t.getTime()))continue;
+
+    t.setUTCDate(
+      t.getUTCDate()-(t.getUTCDay()+6)%7
+    );
+
+    const week=t.toISOString().slice(0,10);
+
+    if(!weeks.has(week))weeks.set(week,[]);
+    weeks.get(week).push(ok);
+  }
+
+  for(const [date,word,i,type] of memory){
+    if(type===0){
+      add(date,'查词 · '+word+' · '+title(i));
+    }
+  }
+
+  $('days').textContent=days.size;
+  $('words').textContent=logs.length;
+  $('reads').textContent=seen.size;
+
+  $('weeks').replaceChildren();
+  $('records').replaceChildren();
+
+  const output=[
+    '# 经纬学习档案',
+    '## 每周阅读理解'
+  ];
+
+  for(const [week,items] of [...weeks].sort().reverse()){
+
+    const correct=items.filter(Boolean).length;
+    const rate=Math.round(correct/items.length*100);
+
+    const text=week+' 起 · '+correct+
+      ' / '+items.length+' · '+rate+'%';
+
+    $('weeks').append(make('div',text,'row'));
+
+    const bar=make('div',undefined,'bar');
+    const fill=make('div',undefined,'fill');
+
+    fill.style.width=rate+'%';
+
+    bar.append(fill);
+    $('weeks').append(bar);
+
+    output.push('- '+text);
+  }
+
+  if(!weeks.size){
+    $('weeks').append(
+      make('p','暂无阅读首答记录。','muted')
+    );
+  }
+
+  for(const [date,items] of [...days].sort().reverse()){
+
+    const box=document.createElement('details');
+
+    box.append(
+      make('summary',date+'　'+items.length+' 条记录')
+    );
+
+    output.push('## '+date);
+
+    for(const text of items){
+      box.append(make('div',text,'row'));
+      output.push('    '+text.replace(/[\r\n]/g,' '));
+    }
+
+    $('records').append(box);
+  }
+
+  if($('notes').checked&&margins.length){
+
+    output.push('## 阅读批注');
+
+    for(const [i,n,text] of margins){
+
+      output.push(
+        '### '+title(i)+' · 第'+(n+1)+'段'
+      );
+
+      output.push(
+        String(text).split(/\r?\n/)
+        .map(line=>'> '+line).join('\n')
+      );
+    }
+  }
+
+  if(!days.size){
+
+    $('records').append(
+      make(
+        'p',
+        '当前浏览器未找到学习记录，请确认使用的是平时学习的浏览器。',
+        'muted'
+      )
+    );
+  }
+
+  markdown=output.join('\n\n');
+
+  $('save').disabled=!days.size&&!(
+    $('notes').checked&&margins.length
+  );
+}
+
+$('notes').onchange=render;
+
+$('save').onclick=async()=>{
+
+  try{
+
+    const data=markdown;
+
+    const hash=await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(data)
+    );
+
+    const token=Array.from(
+      new Uint8Array(hash).slice(0,8),
+      n=>n.toString(16).padStart(2,'0')
+    ).join('');
+
+    const name='JW72-学习档案-'+token+'.md';
+
+    if(!window.showDirectoryPicker){
+
+      const a=document.createElement('a');
+
+      a.href=URL.createObjectURL(
+        new Blob([data],{
+          type:'text/markdown;charset=utf-8'
+        })
+      );
+
+      a.download=name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+
+      setTimeout(
+        ()=>URL.revokeObjectURL(a.href),
+        60000
+      );
+
+      $('msg').textContent='已发起下载。';
+      return;
+    }
+
+    const dir=await window.showDirectoryPicker({
+      mode:'readwrite'
+    });
+
+    if(dir.name!=='01 每日学习'){
+      throw Error('请选择「01 每日学习」文件夹');
+    }
+
+    try{
+
+      await dir.getFileHandle(name);
+
+      $('msg').textContent=
+        '相同学习快照已存在，未覆盖原有笔记。';
+
+      return;
+
+    }catch(e){
+      if(e.name!=='NotFoundError')throw e;
+    }
+
+    const file=await dir.getFileHandle(
+      name,{create:true}
+    );
+
+    const stream=await file.createWritable();
+
+    await stream.write(data);
+    await stream.close();
+
+    $('msg').textContent=
+      '归档成功，请打开 Obsidian 查看。';
+
+  }catch(e){
+
+    $('msg').textContent=
+      e.name==='AbortError'
+      ?'已取消归档。'
+      :'归档失败：'+e.message;
+  }
+};
+
+try{
+  render();
+}catch(e){
+  $('msg').textContent='读取异常：'+e.message;
+}
+</script>
+
+</body>
+</html>
