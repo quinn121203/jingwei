@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-W6l3kkEJ5ZTcsuo5s7yoJ6Xio6QQT37KtdZUQvgIVAo='; worker-src 'self'; connect-src 'self' https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-I/A5VUelcWrP9+z4ir3MD2QqAjWCJkQCOTIG0uE79Yk='; worker-src 'self'; connect-src 'self' https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>经纬 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -262,7 +262,7 @@ el('retry89').onclick=()=>{u.searchParams.set('jwRetry',Date.now());location.rep
 const slow=setTimeout(()=>msg.textContent='完整页面加载较慢，可先查看日程，或联网后重新加载。',6000)
 function start(){
  const js=document.createElement('script')
- js.src='./core83.js?v=8889db7af020b0'+(retry?'&jwRetry='+Date.now():'')
+ js.src='./core84.js?v=142e726e9283ff'+(retry?'&jwRetry='+Date.now():'')
  js.onerror=()=>{clearTimeout(slow);msg.textContent='完整页面下载失败，请联网后重新加载。'}
  js.onload=()=>{clearTimeout(slow);if(document.querySelector('#nav button')){panel.remove();if(retry){u.searchParams.delete('jwRetry');history.replaceState(null,'',u.href)}}else msg.textContent='启动未完成，请重新加载。'}
  document.head.append(js)
