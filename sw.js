@@ -1,9 +1,9 @@
-const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'verified-bc063107f50c01';
-const files=["index.html", "core128.js","ec128.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
-const hashes={"ec128.js":"9d66722520d7d6fbee8467efa4fea2ba296c4c12d9945f217a2a79bc35a1c6f9","index.html": "bc063107f50c01a28f14a635e4e68f91e7c2a76b5bb3b905105cdae165cfbccd", "core128.js": "c9b575667fe1cd014407c99dae0f35a58c27ec66246e7f8e8b60ffdb778060cc", "manifest.webmanifest": "d3243b0deb537058f2b22d692f08067fb48f2148fbad14e01934ba8712f3e7d9", "icon-180.png": "32d7fdae57b01ec1151b283a6f9d7d69e83f4f0977b1b92f798402fa5a9bbc8d", "icon-192.png": "79bb0e0a66f4c2c74189dc082cc9014220655dbe247102c8b0cb5c75f311c988", "icon-512.png": "7545e14e1f334be1750c2f8d0e818646db2152473d7b7e03f468092e3b69de01"};
+const prefix='jw-study-'+self.registration.scope+'-',cacheName=prefix+'verified-d63396ab7da850';
+const files=["index.html", "core130.js","ec128.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
+const hashes={"index.html": "d63396ab7da8505fe27868f690bbd58d419fe1a524436c3e7f47a73e74ec0038", "core130.js": "654511876ae97d15545be84c445dffbc5add01424ef103da1eb9305777628e12", "ec128.js": "9d66722520d7d6fbee8467efa4fea2ba296c4c12d9945f217a2a79bc35a1c6f9", "icon-180.png": "32d7fdae57b01ec1151b283a6f9d7d69e83f4f0977b1b92f798402fa5a9bbc8d", "icon-192.png": "79bb0e0a66f4c2c74189dc082cc9014220655dbe247102c8b0cb5c75f311c988", "icon-512.png": "7545e14e1f334be1750c2f8d0e818646db2152473d7b7e03f468092e3b69de01", "manifest.webmanifest": "d3243b0deb537058f2b22d692f08067fb48f2148fbad14e01934ba8712f3e7d9"};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const entries=await Promise.all(files.slice(0,3).map(async f=>{
-  const r=await fetch(f+'?build=bc063107f50c01',{cache:'no-store'});
+  const r=await fetch(f+'?build=d63396ab7da850',{cache:'no-store'});
   if(!r.ok)throw Error(f);
   const bytes=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer());
   const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -30,7 +30,7 @@ self.addEventListener('fetch',e=>{
  try{
  const res=await fetch(req,{cache:'no-store'})
  if(!res.ok&&cached)return cached
- if(['core128.js','ec128.js'].includes(path)&&res.ok){
+ if(['core130.js','ec128.js'].includes(path)&&res.ok){
  const bytes=await crypto.subtle.digest('SHA-256',await res.clone().arrayBuffer())
  if(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==hashes[path])return cached||Response.error()
  try{await (await caches.open(cacheName)).put(path,res.clone())}catch{}
