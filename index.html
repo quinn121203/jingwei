@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-eliLY1Jju0PN4ZU+amAbw/mAtj5BQ8ZETqhg4PgdCVs='; worker-src 'self'; connect-src 'self' https://en.wiktionary.org https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>经纬 V139 · 清月 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-W8cxlTWGhO8vPqDDMEPoaGW5ys5Zc1eTES5qR1J5uKs='; worker-src 'self'; connect-src 'self' https://en.wiktionary.org https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>经纬 V142 · 清月 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#183a34;--mut:#587269;--paper:#f8f7f1;--line:#dfe5da;--accent:#205c4f;--light:#dcece0;--gold:#ffdb8c}
@@ -642,7 +642,7 @@ html:not(.night) body dialog.sheet42.sheet42:has(>.flow95)>header button{border:
 #window102#window102#window102 #head{background:#edf4f6!important;border-bottom:1px solid #d2e0e5!important}
 html:not(.night) #window102#window102#window102 #main :is(button.primary,.primary.wide,.tile,.lead,.hero,.on){background:#d7eef1!important;color:#254255!important;border-color:#aeced7!important}
 html:not(.night) #window102#window102#window102 #main :is(button.primary,.primary.wide,.tile,.lead,.hero,.on) :is(span,b,strong,small,h2){color:inherit!important}
-</style><style>.lesson139{display:flex;flex-wrap:wrap;gap:9px;color:#41494d}.lesson139 p{width:100%;margin:3px 0;font-size:15px}.lesson139 button,#ai136 button{padding:9px 13px;border:1px solid #c5dadd;background:#f4fbfb;color:#384950;border-radius:12px;min-height:44px}.lesson139 button:active{background:#bde5de}#ai136 summary{padding:12px 0;cursor:pointer}#ai136 p{white-space:pre-line}</style></head>
+</style><style>.lesson139{display:flex;flex-wrap:wrap;gap:9px;color:#41494d}.lesson139 p{width:100%;margin:3px 0;font-size:15px}.lesson139 button,#ai136 button{padding:9px 13px;border:1px solid #c5dadd;background:#f4fbfb;color:#384950;border-radius:12px;min-height:44px}.lesson139 button:active{background:#bde5de}#ai136 summary{padding:12px 0;cursor:pointer}#ai136 p{white-space:pre-line}</style><style>#field130.day134 footer.path142{display:flex;flex-flow:row wrap;gap:5px;position:static}#field130.day134 footer.path142 button[data-lang]{flex:1 0 100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #bacfd3;border-radius:0;color:#394955;padding:11px 6px;min-height:44px;font-size:15px}#field130.day134 footer.path142 button[data-lang]::after{content:attr(data-lang);float:right;color:#506572;font:italic 13px Georgia}#field130.day134 footer.path142 button[data-lang]:hover{background:#def1eb}</style></head>
 <body><header id="head"></header><main id="main"></main><nav><div class="dock" id="nav"></div></nav><div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="import" accept=".json,application/json" hidden>
 <section id="boot89" style="position:fixed;inset:0;overflow:auto;background:linear-gradient(145deg,#e0f2ef,#edf1e7);color:#054445;padding: max(12vh,env(safe-area-inset-top)) 6vw 40px;z-index:9999">
@@ -658,7 +658,7 @@ el('retry89').onclick=()=>{u.searchParams.set('jwRetry',Date.now());location.rep
 const slow=setTimeout(()=>msg.textContent='正在加载柏林街区与公寓，请稍候。',6000)
 function start(){
  const js=document.createElement('script')
- js.src='./core130.js?v=a0b8ba6ee4e3c9'+(retry?'&jwRetry='+Date.now():'')
+ js.src='./core130.js?v=95ed6915a1a10a'+(retry?'&jwRetry='+Date.now():'')
  js.onerror=()=>{clearTimeout(slow);msg.textContent='公寓资源下载失败，请联网后重新加载。'}
  js.onload=()=>{clearTimeout(slow);if(document.getElementById('room92')){panel.remove();if(retry){u.searchParams.delete('jwRetry');history.replaceState(null,'',u.href)}}else msg.textContent='启动未完成，请重新加载。'}
  document.head.append(js)
