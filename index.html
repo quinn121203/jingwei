@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-JJdi09xHuSD/l1zErT4TxXGaVALpMZfzosQ+Ae6N6DU='; worker-src 'self'; connect-src 'self' https://en.wiktionary.org https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>经纬 V149 · 清月 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
+<html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="./icon-192.png?v=globe1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-fVc1filoDjFVJay2+ItZYuFmQdeosrVh026XbjowID0='; worker-src 'self'; connect-src 'self' https://en.wiktionary.org https://fwbxwlwenqxgicacbtar.supabase.co; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>经纬 V152 · 清月 · Jingwei OS</title><meta name="theme-color" content="#f8f7f1"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#183a34;--mut:#587269;--paper:#f8f7f1;--line:#dfe5da;--accent:#205c4f;--light:#dcece0;--gold:#ffdb8c}
@@ -658,7 +658,7 @@ el('retry89').onclick=()=>{u.searchParams.set('jwRetry',Date.now());location.rep
 const slow=setTimeout(()=>msg.textContent='正在加载柏林街区与公寓，请稍候。',6000)
 function start(){
  const js=document.createElement('script')
- js.src='./core130.js?v=779bde4007ecff'+(retry?'&jwRetry='+Date.now():'')
+ js.src='./core130.js?v=b39a93fd4eb27e'+(retry?'&jwRetry='+Date.now():'')
  js.onerror=()=>{clearTimeout(slow);msg.textContent='公寓资源下载失败，请联网后重新加载。'}
  js.onload=()=>{clearTimeout(slow);if(document.getElementById('room92')){panel.remove();if(retry){u.searchParams.delete('jwRetry');history.replaceState(null,'',u.href)}}else msg.textContent='启动未完成，请重新加载。'}
  document.head.append(js)
